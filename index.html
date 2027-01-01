@@ -3,59 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SemSpace - Subjects</title>
+    <title>SemSpace - Home</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body {
-            background-color: #fff5f7;
-            color: #2d2d2d;
-        }
-        [contenteditable="true"]:focus {
-            outline: 1px dashed #f48fb1;
-            border-radius: 4px;
-        }
-        .subject-card {
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
-        }
-        .subject-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 14px rgba(216, 27, 96, 0.08);
-        }
-        .unit-row:hover {
-            background-color: #fff0f4;
-        }
-        .unit-done-title {
-            text-decoration: line-through;
-            color: #999;
-        }
-        .task-done-title {
-            text-decoration: line-through;
-            color: #999;
-        }
-        /* Dark Notion-style Modal */
-        .notion-modal .modal-content {
-            background-color: #191919;
-            color: #ebebeb;
-            border: 1px solid #333;
-        }
-        .notion-modal .modal-header,
-        .notion-modal .modal-footer {
-            border-color: #2f2f2f;
-        }
-        .notion-editor {
-            min-height: 260px;
-            outline: none;
-            line-height: 1.7;
-            color: #ebebeb;
-        }
-        .notion-editor hr {
-            border-color: #444;
-        }
-    </style>
 </head>
-<body>
+<body style="background-color: #fff5f7; color: #2d2d2d;">
 
-    <!-- Navbar (No Add Task button, Calendar kept) -->
+    <!-- Navbar (Matches Figma Header) -->
     <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom py-3">
         <div class="container">
             <a class="navbar-brand fw-bold d-flex align-items-center" href="index.html">
@@ -64,8 +17,8 @@
                 <small class="text-muted ms-3 fw-normal" style="font-size: 11px; letter-spacing: 1px;">YOUR SEMESTER, SIMPLIFIED</small>
             </a>
             <div class="navbar-nav ms-auto d-flex flex-row align-items-center gap-2">
-                <a class="nav-link px-3" href="index.html">Home</a>
-                <a class="nav-link fw-semibold px-3 py-1 rounded" href="subjects.html" style="background-color: #fce4ec; color: #d81b60;">Subjects</a>
+                <a class="nav-link fw-semibold px-3 py-1 rounded" href="index.html" style="background-color: #fce4ec; color: #d81b60;">Home</a>
+                <a class="nav-link px-3" href="subjects.html">Subjects</a>
                 <a class="nav-link px-3" href="calendar.html">Calendar</a>
             </div>
         </div>
@@ -73,676 +26,268 @@
 
     <div class="container my-4">
 
-        <!-- VIEW 1: SUBJECTS DIRECTORY -->
-        <div id="directoryView">
-            <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+        <!-- Breadcrumb Row -->
+        <div class="d-flex justify-content-between align-items-center mb-3 small text-muted">
+            <span><span id="breadcrumb-workspace" contenteditable="true" style="outline: none;">MY WORKSPACE</span> / <strong id="breadcrumb-semester" contenteditable="true" class="text-dark" style="outline: none;">Semester 1</strong></span>
+            <span class="badge px-2 py-1" style="background-color: #fce4ec; color: #d81b60;">FIRST-YEAR ENGINEERING</span>
+        </div>
+
+        <!-- Welcome Banner (Editable) -->
+        <div class="p-4 mb-4 rounded-3 border d-flex justify-content-between align-items-center flex-wrap" style="background-color: #fce4ec; border-color: #f8bbd0;">
+            <div>
+                <small id="banner-tagline" contenteditable="true" class="fw-bold" style="color: #d81b60; outline: none;">A fresh start. A space for everything.</small>
+                <h2 id="banner-title" contenteditable="true" class="fw-bold mt-1 mb-1" style="outline: none;">SemSpace - Semester 1 Workspace</h2>
+                <p id="banner-subtitle" contenteditable="true" class="text-muted mb-0" style="outline: none;">Your notes, resources, and deadlines. One calm place to keep it all together.</p>
+            </div>
+            <div class="text-md-end mt-3 mt-md-0">
+                <small id="banner-sem" contenteditable="true" class="fw-bold d-block" style="color: #d81b60; outline: none;">SEMESTER 01</small>
+                <div id="banner-dates" contenteditable="true" class="fw-bold fs-5" style="outline: none;">Aug – Dec 2026</div>
+                <small id="banner-week" class="text-muted"></small>
+            </div>
+        </div>
+
+        <!-- Subjects Header -->
+        <div class="d-flex justify-content-between align-items-end mb-3">
+            <div>
+                <h4 class="fw-bold mb-0">Your subjects</h4>
+                <small class="text-muted">Pick a folder and find your focus.</small>
+            </div>
+            <small id="home-subject-count" class="text-muted">3 subjects this semester</small>
+        </div>
+
+        <!-- Subject Cards (Synced with subjects.html) -->
+        <div id="home-subjects-grid" class="row mb-4">
+            <!-- Rendered by script -->
+        </div>
+
+        <!-- Upcoming Deadlines -->
+        <div class="card p-4 rounded-3 border" style="border-color: #f8bbd0;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
-                    <h4 class="fw-bold mb-0">Your subjects</h4>
-                    <small class="text-muted">Click a subject name to open its workspace.</small>
+                    <h5 class="fw-bold mb-0">Upcoming Deadlines</h5>
+                    <small class="text-muted">A quick look at what's coming up next.</small>
                 </div>
-                <div class="d-flex align-items-center gap-3">
-                    <small id="subjectCountText" class="text-muted">3 subjects this semester</small>
-                    <button class="btn btn-sm text-white px-3 py-2" style="background-color: #ec407a;" data-bs-toggle="modal" data-bs-target="#addSubjectModal">+ Add Subject</button>
-                </div>
+                <span class="badge px-3 py-2" style="background-color: #fce4ec; color: #d81b60;">3 tasks to keep an eye on</span>
             </div>
 
-            <div id="subjectsGrid" class="row g-3 mb-4">
-                <!-- Populated by JS -->
-            </div>
-
-            <div class="d-flex justify-content-between text-muted small mt-4">
-                <span>A little progress, every day.</span>
-                <span>SemSpace / Semester 1</span>
-            </div>
+            <ul id="deadlines-list" class="list-group list-group-flush">
+                <!-- Rendered by script -->
+            </ul>
         </div>
 
-        <!-- VIEW 2: SUBJECT DETAIL WORKSPACE -->
-        <div id="detailView" style="display: none;">
-            <div class="mb-3">
-                <button class="btn btn-sm px-3" style="background-color: #fce4ec; color: #d81b60;" onclick="showDirectory()">&larr; Back to Subjects</button>
-            </div>
-
-            <!-- Subject Header Card -->
-            <div class="card p-4 mb-4 rounded-3 border bg-white" style="border-color: #f8bbd0;">
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
-                    <div>
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <span id="detailBadge" class="badge px-2 py-1" style="background-color: #fce4ec; color: #d81b60;">C</span>
-                            <small id="detailCode" class="text-muted">CS101</small>
-                        </div>
-                        <h3 id="detailName" class="fw-bold mb-1">C Programming</h3>
-                        <p id="detailDesc" class="text-muted mb-0">Loops, logic &amp; a little debugging.</p>
-                    </div>
-                    <div style="min-width: 220px;">
-                        <div class="d-flex justify-content-between small mb-1">
-                            <span class="text-muted">Semester progress</span>
-                            <span id="detailProgressText" class="fw-bold" style="color: #d81b60;">0%</span>
-                        </div>
-                        <div class="progress mb-3" style="height: 8px; background-color: #fce4ec;">
-                            <div id="detailProgressBar" class="progress-bar" style="width: 0%; background-color: #ec407a;"></div>
-                        </div>
-
-                        <!-- Editable Stats Row (pic 4) -->
-                        <div class="d-flex justify-content-between small mb-1">
-                            <span id="statLabelTasks" contenteditable="true" class="text-muted">Learning tasks</span>
-                            <strong id="statValueTasks">0 / 0</strong>
-                        </div>
-                        <div class="d-flex justify-content-between small">
-                            <span id="statLabelSubjects" contenteditable="true" class="text-muted">Subjects</span>
-                            <strong id="statValueSubjects">3</strong>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="row g-4 mb-4">
-                <!-- Units Card (with Checkboxes + Strikethrough updating Progress Bar) -->
-                <div class="col-lg-8">
-                    <div class="card p-4 rounded-3 border bg-white h-100" style="border-color: #f8bbd0;">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="fw-bold mb-0">Units</h5>
-                            <div class="d-flex align-items-center gap-3">
-                                <small id="unitCountLabel" class="text-muted">0 units</small>
-                                <button class="btn btn-sm text-white px-3" style="background-color: #ec407a;" data-bs-toggle="modal" data-bs-target="#addUnitModal">+ Add Unit</button>
-                            </div>
-                        </div>
-                        <div id="unitsList">
-                            <!-- Populated by JS -->
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Quick Notes & Resources -->
-                <div class="col-lg-4">
-                    <div class="card p-4 rounded-3 border bg-white h-100" style="border-color: #f8bbd0;">
-                        <h6 class="fw-bold mb-2">Quick Notes</h6>
-                        <textarea id="quickNotes" class="form-control mb-1" rows="5" placeholder="Write a quick reminder..." style="border-color: #f8bbd0; font-size: 13px;"></textarea>
-                        <small class="text-muted mb-3 d-block" style="font-size: 11px;">Saved automatically</small>
-
-                        <h6 class="fw-bold mb-2 mt-2">Resources</h6>
-                        <div id="resourcesList" class="mb-2"></div>
-                        <button class="btn btn-sm w-100" style="border: 1px solid #f8bbd0; color: #d81b60;" data-bs-toggle="modal" data-bs-target="#addResourceModal">+ Add Resource</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Assignment Tracker Card (+ Add Task button here like pic 2) -->
-            <div class="card p-4 rounded-3 border bg-white mb-4" style="border-color: #f8bbd0;">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <div>
-                        <h5 class="fw-bold mb-0">Assignment Tracker</h5>
-                        <small class="text-muted">One task at a time. You've got this.</small>
-                    </div>
-                    <button class="btn btn-sm text-white px-3 py-2" style="background-color: #ec407a;" data-bs-toggle="modal" data-bs-target="#addTaskModal">+ Add Task</button>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table align-middle mb-2">
-                        <thead>
-                            <tr class="small text-muted">
-                                <th style="width: 36px;"></th>
-                                <th>Task name</th>
-                                <th>Due Date</th>
-                                <th>Priority</th>
-                                <th>Status</th>
-                                <th class="text-end">Delete</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tasksTableBody">
-                            <!-- Populated by JS -->
-                        </tbody>
-                    </table>
-                </div>
-                <small id="assignmentsCompletedText" class="text-muted">0 of 0 assignments completed</small>
-            </div>
+        <!-- Bottom Caption -->
+        <div class="d-flex justify-content-between text-muted small mt-3">
+            <span>A little progress, every day.</span>
+            <span>SemSpace / Semester 1</span>
         </div>
+
     </div>
 
-    <!-- Add Subject Modal -->
-    <div class="modal fade" id="addSubjectModal" tabindex="-1" aria-hidden="true">
+    <!-- Edit Task Modal -->
+    <div class="modal fade" id="editTaskModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 border-0 shadow" style="background-color: #fff5f7;">
-                <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold">Add Subject</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-content rounded-3 border" style="border-color: #f8bbd0;">
+                <div class="modal-header border-bottom" style="background-color: #fce4ec;">
+                    <h5 class="modal-title fw-bold" style="color: #d81b60;">Edit Task Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
-                    <form id="addSubjectForm">
+                <form id="editTaskForm">
+                    <div class="modal-body">
+                        <input type="hidden" id="editTaskIndex">
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">Subject Name</label>
-                            <input type="text" id="subName" class="form-control" placeholder="e.g. Data Structures" style="border-color: #f8bbd0;" required>
+                            <label class="form-label small fw-semibold">Task Title</label>
+                            <input type="text" id="editTaskTitle" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Subject</label>
+                            <input type="text" id="editTaskSubject" class="form-control" required>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-4">
-                                <label class="form-label small fw-bold">Badge</label>
-                                <input type="text" id="subBadge" class="form-control" maxlength="2" placeholder="D" style="border-color: #f8bbd0;" required>
+                                <label class="form-label small fw-semibold">Day</label>
+                                <input type="text" id="editTaskDay" class="form-control" maxlength="2" required>
                             </div>
-                            <div class="col-8">
-                                <label class="form-label small fw-bold">Course Code</label>
-                                <input type="text" id="subCode" class="form-control" placeholder="CS201" style="border-color: #f8bbd0;" required>
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Month</label>
+                                <input type="text" id="editTaskMonth" class="form-control" maxlength="3" required>
                             </div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-bold">Short Description</label>
-                            <input type="text" id="subDesc" class="form-control" placeholder="Trees, graphs & algorithms." style="border-color: #f8bbd0;">
-                        </div>
-                        <div class="d-flex justify-content-end gap-2">
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                            <button type="submit" class="btn btn-sm text-white px-3" style="background-color: #ec407a;">Save Subject</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Add Unit Modal -->
-    <div class="modal fade" id="addUnitModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 border-0 shadow" style="background-color: #fff5f7;">
-                <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold">Add Unit</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="addUnitForm">
-                        <div class="mb-3">
-                            <label class="form-label small fw-bold">Unit Title</label>
-                            <input type="text" id="unitTitleInput" class="form-control" placeholder="e.g. Pointers & Memory" style="border-color: #f8bbd0;" required>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-bold">Date / Pages Info</label>
-                            <input type="text" id="unitMetaInput" class="form-control" placeholder="e.g. 02 Nov · 5 pages" style="border-color: #f8bbd0;">
-                        </div>
-                        <div class="d-flex justify-content-end gap-2">
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                            <button type="submit" class="btn btn-sm text-white px-3" style="background-color: #ec407a;">Save Unit</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Add Task Modal (Inside Assignment Tracker) -->
-    <div class="modal fade" id="addTaskModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 border-0 shadow" style="background-color: #fff5f7;">
-                <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold">Add Assignment Task</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="addTaskForm">
-                        <div class="mb-3">
-                            <label class="form-label small fw-bold">Task Name</label>
-                            <input type="text" id="taskNameInput" class="form-control" placeholder="e.g. Lab 05: Pointers" style="border-color: #f8bbd0;" required>
-                        </div>
-                        <div class="row g-2 mb-3">
-                            <div class="col-6">
-                                <label class="form-label small fw-bold">Due Date</label>
-                                <input type="text" id="taskDueInput" class="form-control" placeholder="e.g. 05 Nov" style="border-color: #f8bbd0;" required>
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label small fw-bold">Priority</label>
-                                <select id="taskPriorityInput" class="form-select" style="border-color: #f8bbd0;">
-                                    <option value="High">High</option>
-                                    <option value="Medium">Medium</option>
-                                    <option value="Low">Low</option>
-                                </select>
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Due Text</label>
+                                <input type="text" id="editTaskDue" class="form-control" required>
                             </div>
                         </div>
-                        <div class="d-flex justify-content-end gap-2">
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                            <button type="submit" class="btn btn-sm text-white px-3" style="background-color: #ec407a;">Add Task</button>
+                        <div class="mb-1">
+                            <label class="form-label small fw-semibold">Priority</label>
+                            <select id="editTaskPriority" class="form-select">
+                                <option value="High">High priority</option>
+                                <option value="Medium">Medium priority</option>
+                                <option value="Low">Low priority</option>
+                            </select>
                         </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Add Resource Modal -->
-    <div class="modal fade" id="addResourceModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 border-0 shadow" style="background-color: #fff5f7;">
-                <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold">Add Resource</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="addResourceForm">
-                        <div class="mb-3">
-                            <label class="form-label small fw-bold">Resource Title</label>
-                            <input type="text" id="resTitleInput" class="form-control" placeholder="e.g. Lecture Slides PDF" style="border-color: #f8bbd0;" required>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-bold">URL</label>
-                            <input type="url" id="resUrlInput" class="form-control" placeholder="https://..." style="border-color: #f8bbd0;" required>
-                        </div>
-                        <div class="d-flex justify-content-end gap-2">
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                            <button type="submit" class="btn btn-sm text-white px-3" style="background-color: #ec407a;">Save</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Dark Notion-style Unit Editor Modal -->
-    <div class="modal fade notion-modal" id="unitEditorModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered" id="notionDialog">
-            <div class="modal-content rounded-4 shadow-lg">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="notionUnitTitle" contenteditable="true">Unit Title</h5>
-                    <div class="d-flex align-items-center gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-light" onclick="insertNotionDivider()">Divider</button>
-                        <button type="button" class="btn btn-sm btn-outline-light" onclick="toggleNotionFullscreen()" id="notionSizeBtn">Maximize</button>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                     </div>
-                </div>
-                <div class="modal-body">
-                    <div id="notionEditorContent" class="notion-editor" contenteditable="true"></div>
-                </div>
-                <div class="modal-footer">
-                    <small class="text-secondary me-auto">Saved automatically</small>
-                    <button type="button" class="btn btn-sm text-white px-3" style="background-color: #ec407a;" data-bs-dismiss="modal">Done</button>
-                </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-sm text-white px-3" style="background-color: #ec407a;">Save Changes</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        const STORAGE_KEY = 'semspace_subjects_v2';
-
-        const defaultSubjects = [
-            {
-                id: 'c-programming',
-                badge: 'C',
-                code: 'CS101',
-                name: 'C Programming',
-                cardDesc: 'Loops, logic & a little debugging.',
-                quickNotes: 'Revise array indexing before starting',
-                units: [
-                    { id: 'u1', title: 'Getting started with C', meta: '12 Oct · 4 pages', done: false, content: '<p>Start writing your unit notes here...</p>' },
-                    { id: 'u2', title: 'Operators & control flow', meta: '19 Oct · 6 pages', done: false, content: '<p>If/else statements, switch cases, and loops.</p>' },
-                    { id: 'u3', title: 'Loops & arrays', meta: '26 Oct · 5 pages', done: false, content: '<p>For, while, do-while loops and 1D/2D arrays.</p>' }
-                ],
-                resources: [],
-                tasks: [
-                    { id: 't1', title: 'Lab 04: Loops & arrays', due: '28 Oct', priority: 'High', status: 'In progress', done: false },
-                    { id: 't2', title: 'Practice: Pattern printing', due: '30 Oct', priority: 'Medium', status: 'To do', done: false },
-                    { id: 't3', title: 'Quiz 02: Control flow', due: '03 Nov', priority: 'Medium', status: 'To do', done: false },
-                    { id: 't4', title: 'Lab 03: Conditionals', due: '24 Oct', priority: 'Low', status: 'To do', done: false }
-                ]
-            },
-            {
-                id: 'engineering-maths',
-                badge: 'M',
-                code: 'MA101',
-                name: 'Engineering Maths',
-                cardDesc: 'Small steps through big equations.',
-                quickNotes: '',
-                units: [
-                    { id: 'm1', title: 'Matrices & Determinants', meta: '10 Oct · 5 pages', done: false, content: '<p>Row reduction and eigenvalues.</p>' },
-                    { id: 'm2', title: 'Differential Calculus', meta: '18 Oct · 7 pages', done: false, content: '<p>Derivatives and applications.</p>' }
-                ],
-                resources: [],
-                tasks: []
-            },
-            {
-                id: 'engineering-physics',
-                badge: 'P',
-                code: 'PH101',
-                name: 'Engineering Physics',
-                cardDesc: 'A little curiosity. A lot of discovery.',
-                quickNotes: '',
-                units: [
-                    { id: 'p1', title: 'Optics & Interference', meta: '14 Oct · 4 pages', done: false, content: '<p>Young’s double slit experiment notes.</p>' },
-                    { id: 'p2', title: 'Quantum Mechanics Basics', meta: '22 Oct · 6 pages', done: false, content: '<p>Wave-particle duality notes.</p>' }
-                ],
-                resources: [],
-                tasks: []
-            }
+        // 1. Editable Welcome Banner & Breadcrumb with localStorage persistence
+        const bannerIds = [
+            'breadcrumb-workspace',
+            'breadcrumb-semester',
+            'banner-tagline',
+            'banner-title',
+            'banner-subtitle',
+            'banner-sem',
+            'banner-dates'
         ];
 
-        let subjects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultSubjects;
-        let activeSubjectId = null;
-        let activeUnitIndex = null;
+        bannerIds.forEach(id => {
+            const el = document.getElementById(id);
+            const saved = localStorage.getItem('semspace_' + id);
+            if (saved !== null) {
+                el.innerText = saved;
+            }
+            el.addEventListener('input', () => {
+                localStorage.setItem('semspace_' + id, el.innerText);
+            });
+        });
 
-        function calcProgress(sub) {
+        // Auto-updating current date
+        document.getElementById('banner-week').innerText = new Date().toLocaleDateString('en-US', {
+            weekday: 'long',
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+        });
+
+        // 2. Synced Subject Cards from subjects.html localStorage
+        const defaultHomeSubjects = [
+            { id: 'c-programming', badge: 'C', code: 'CS101', name: 'C Programming', cardDesc: 'Loops, logic & a little debugging.', progress: 0 },
+            { id: 'engineering-maths', badge: 'M', code: 'MA101', name: 'Engineering Maths', cardDesc: 'Small steps through big equations.', progress: 0 },
+            { id: 'engineering-physics', badge: 'P', code: 'PH101', name: 'Engineering Physics', cardDesc: 'A little curiosity. A lot of discovery.', progress: 0 }
+        ];
+
+        function calcHomeProgress(sub) {
+            if (typeof sub.progress === 'number' && !sub.units) return sub.progress;
             if (!sub.units || sub.units.length === 0) return 0;
             const completed = sub.units.filter(u => u.done).length;
             return Math.round((completed / sub.units.length) * 100);
         }
 
-        function saveSubjects() {
-            subjects.forEach(s => { s.progress = calcProgress(s); });
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
-        }
+        function renderHomeSubjects() {
+            const grid = document.getElementById('home-subjects-grid');
+            const countEl = document.getElementById('home-subject-count');
+            const subjects = JSON.parse(localStorage.getItem('semspace_subjects_v2')) || defaultHomeSubjects;
 
-        // Editable stats labels persistence (pic 4)
-        const statLabelTasks = document.getElementById('statLabelTasks');
-        const statLabelSubjects = document.getElementById('statLabelSubjects');
-        statLabelTasks.textContent = localStorage.getItem('semspace_stat_label_tasks') || 'Learning tasks';
-        statLabelSubjects.textContent = localStorage.getItem('semspace_stat_label_subjects') || 'Subjects';
-        statLabelTasks.addEventListener('input', () => localStorage.setItem('semspace_stat_label_tasks', statLabelTasks.textContent.trim()));
-        statLabelSubjects.addEventListener('input', () => localStorage.setItem('semspace_stat_label_subjects', statLabelSubjects.textContent.trim()));
-
-        function renderDirectory() {
-            const grid = document.getElementById('subjectsGrid');
+            countEl.innerText = `${subjects.length} subject${subjects.length === 1 ? '' : 's'} this semester`;
             grid.innerHTML = '';
-            document.getElementById('subjectCountText').textContent = `${subjects.length} subject${subjects.length === 1 ? '' : 's'} this semester`;
 
             subjects.forEach(sub => {
-                const pct = calcProgress(sub);
+                const pct = calcHomeProgress(sub);
                 const col = document.createElement('div');
-                col.className = 'col-md-4';
+                col.className = 'col-md-4 mb-3';
                 col.innerHTML = `
-                    <div class="card p-3 h-100 rounded-3 border bg-white subject-card" style="border-color: #f8bbd0;">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="badge px-2 py-1" style="background-color: #fce4ec; color: #d81b60;">${sub.badge}</span>
-                            <div class="d-flex align-items-center gap-2">
-                                <small class="text-muted">${sub.code}</small>
-                                <button class="btn btn-sm text-danger p-0" style="line-height:1;" onclick="deleteSubject(event, '${sub.id}')">&times;</button>
-                            </div>
+                    <div class="card p-3 h-100 rounded-3 border" style="border-color: #f8bbd0;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge fs-6 px-3 py-2" style="background-color: #fce4ec; color: #d81b60;">${sub.badge}</span>
+                            <small class="text-muted">${sub.code}</small>
                         </div>
-                        <h5 class="fw-bold mb-1" style="cursor:pointer;" onclick="openSubject('${sub.id}')">${sub.name}</h5>
+                        <h5 class="fw-bold mb-1">${sub.name}</h5>
                         <p class="text-muted small mb-3">${sub.cardDesc || ''}</p>
                         <div class="d-flex justify-content-between small mb-1">
                             <span class="text-muted">Semester progress</span>
                             <span class="fw-bold" style="color: #d81b60;">${pct}%</span>
                         </div>
-                        <div class="progress" style="height: 6px; background-color: #fce4ec;">
+                        <div class="progress mb-3" style="height: 6px; background-color: #fce4ec;">
                             <div class="progress-bar" style="width: ${pct}%; background-color: #ec407a;"></div>
                         </div>
+                        <a href="subjects.html?subject=${sub.id}" class="btn btn-sm w-100 py-2" style="border: 1px solid #f8bbd0; color: #d81b60;">Open Folder &rarr;</a>
                     </div>
                 `;
                 grid.appendChild(col);
             });
         }
 
-        function deleteSubject(e, id) {
-            e.stopPropagation();
-            if (!confirm('Delete this subject?')) return;
-            subjects = subjects.filter(s => s.id !== id);
-            saveSubjects();
-            renderDirectory();
+        renderHomeSubjects();
+
+        // 3. Editable Upcoming Deadlines with Modal & localStorage persistence
+        const defaultTasks = [
+            { day: '28', month: 'OCT', title: 'Lab 04: Loops & arrays', subject: 'C Programming', due: 'Due tomorrow', priority: 'High' },
+            { day: '30', month: 'OCT', title: 'Problem set 03: Matrices', subject: 'Engineering Maths', due: 'In 3 days', priority: 'Medium' },
+            { day: '02', month: 'NOV', title: 'Experiment 02: Lab report', subject: 'Engineering Physics', due: 'In 6 days', priority: 'Low' }
+        ];
+
+        let tasks = JSON.parse(localStorage.getItem('semspace_tasks')) || defaultTasks;
+        const editModal = new bootstrap.Modal(document.getElementById('editTaskModal'));
+
+        function getPriorityStyle(priority) {
+            if (priority === 'High') return 'background-color: #fce4ec; color: #d81b60;';
+            if (priority === 'Medium') return 'background-color: #fff3cd; color: #856404;';
+            return 'background-color: #d1e7dd; color: #0f5132;';
         }
 
-        function showDirectory() {
-            activeSubjectId = null;
-            document.getElementById('detailView').style.display = 'none';
-            document.getElementById('directoryView').style.display = 'block';
-            renderDirectory();
-        }
-
-        function openSubject(id) {
-            activeSubjectId = id;
-            const sub = subjects.find(s => s.id === id);
-            if (!sub) return;
-
-            document.getElementById('directoryView').style.display = 'none';
-            document.getElementById('detailView').style.display = 'block';
-
-            document.getElementById('detailBadge').textContent = sub.badge;
-            document.getElementById('detailCode').textContent = sub.code;
-            document.getElementById('detailName').textContent = sub.name;
-            document.getElementById('detailDesc').textContent = sub.cardDesc || '';
-            document.getElementById('quickNotes').value = sub.quickNotes || '';
-
-            updateProgressUI(sub);
-            renderUnits(sub);
-            renderResources(sub);
-            renderTasks(sub);
-        }
-
-        function updateProgressUI(sub) {
-            const pct = calcProgress(sub);
-            document.getElementById('detailProgressText').textContent = pct + '%';
-            document.getElementById('detailProgressBar').style.width = pct + '%';
-
-            const doneTasks = (sub.tasks || []).filter(t => t.done).length;
-            const totalTasks = (sub.tasks || []).length;
-            document.getElementById('statValueTasks').textContent = `${doneTasks} / ${totalTasks}`;
-            document.getElementById('statValueSubjects').textContent = subjects.length;
-        }
-
-        function renderUnits(sub) {
-            const list = document.getElementById('unitsList');
+        function renderTasks() {
+            const list = document.getElementById('deadlines-list');
             list.innerHTML = '';
-            const units = sub.units || [];
-            document.getElementById('unitCountLabel').textContent = `${units.length} unit${units.length === 1 ? '' : 's'}`;
 
-            if (units.length === 0) {
-                list.innerHTML = '<p class="text-muted small mb-0">No units yet. Click "+ Add Unit" to get started.</p>';
-                return;
-            }
-
-            units.forEach((u, idx) => {
-                const num = String(idx + 1).padStart(2, '0');
-                const row = document.createElement('div');
-                row.className = 'd-flex justify-content-between align-items-center py-3 px-2 border-bottom unit-row rounded-2';
-                row.innerHTML = `
-                    <div class="d-flex align-items-center gap-3 flex-grow-1">
-                        <input type="checkbox" class="form-check-input m-0" ${u.done ? 'checked' : ''} onchange="toggleUnitDone(${idx})" style="accent-color: #ec407a; cursor:pointer;">
-                        <span class="badge px-2 py-2" style="background-color: #fce4ec; color: #d81b60;">${num}</span>
-                        <div style="cursor:pointer;" onclick="openUnitEditor(${idx})">
-                            <div class="fw-semibold ${u.done ? 'unit-done-title' : ''}">${u.title}</div>
-                            <small class="text-muted">${u.meta || ''}</small>
+            tasks.forEach((task, index) => {
+                const li = document.createElement('li');
+                li.className = 'list-group-item d-flex justify-content-between align-items-center px-0 py-3';
+                li.style.cursor = 'pointer';
+                li.innerHTML = `
+                    <div class="d-flex align-items-center">
+                        <span class="badge me-3 p-2 text-center" style="background-color: #fce4ec; color: #d81b60; width: 45px;">${task.day}<br><small>${task.month}</small></span>
+                        <div>
+                            <div class="fw-semibold">${task.title}</div>
+                            <small class="text-muted">${task.subject}</small>
                         </div>
                     </div>
-                    <div class="d-flex align-items-center gap-3">
-                        <span class="badge px-2 py-1" style="background-color: ${u.done ? '#d1e7dd' : '#fce4ec'}; color: ${u.done ? '#0f5132' : '#d81b60'};">
-                            ${u.done ? 'Done' : 'To review'}
-                        </span>
-                        <button class="btn btn-sm text-danger p-0 px-1" onclick="deleteUnit(${idx})">&times;</button>
+                    <div>
+                        <small class="text-muted me-3">${task.due}</small>
+                        <span class="badge px-2 py-1" style="${getPriorityStyle(task.priority)}">${task.priority} priority</span>
                     </div>
                 `;
-                list.appendChild(row);
+                li.addEventListener('click', () => openEditModal(index));
+                list.appendChild(li);
             });
         }
 
-        function toggleUnitDone(idx) {
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            sub.units[idx].done = !sub.units[idx].done;
-            saveSubjects();
-            renderUnits(sub);
-            updateProgressUI(sub);
+        function openEditModal(index) {
+            const task = tasks[index];
+            document.getElementById('editTaskIndex').value = index;
+            document.getElementById('editTaskTitle').value = task.title;
+            document.getElementById('editTaskSubject').value = task.subject;
+            document.getElementById('editTaskDay').value = task.day;
+            document.getElementById('editTaskMonth').value = task.month;
+            document.getElementById('editTaskDue').value = task.due;
+            document.getElementById('editTaskPriority').value = task.priority;
+            editModal.show();
         }
 
-        function deleteUnit(idx) {
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            sub.units.splice(idx, 1);
-            saveSubjects();
-            renderUnits(sub);
-            updateProgressUI(sub);
-        }
-
-        function openUnitEditor(idx) {
-            activeUnitIndex = idx;
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            const unit = sub.units[idx];
-            document.getElementById('notionUnitTitle').textContent = unit.title;
-            document.getElementById('notionEditorContent').innerHTML = unit.content || '<p></p>';
-            new bootstrap.Modal(document.getElementById('unitEditorModal')).show();
-        }
-
-        document.getElementById('notionUnitTitle').addEventListener('input', () => {
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            if (!sub || activeUnitIndex === null) return;
-            sub.units[activeUnitIndex].title = document.getElementById('notionUnitTitle').textContent.trim();
-            saveSubjects();
-            renderUnits(sub);
-        });
-
-        document.getElementById('notionEditorContent').addEventListener('input', () => {
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            if (!sub || activeUnitIndex === null) return;
-            sub.units[activeUnitIndex].content = document.getElementById('notionEditorContent').innerHTML;
-            saveSubjects();
-        });
-
-        function insertNotionDivider() {
-            document.getElementById('notionEditorContent').innerHTML += '<hr><p><br></p>';
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            if (sub && activeUnitIndex !== null) {
-                sub.units[activeUnitIndex].content = document.getElementById('notionEditorContent').innerHTML;
-                saveSubjects();
-            }
-        }
-
-        function toggleNotionFullscreen() {
-            const dlg = document.getElementById('notionDialog');
-            const btn = document.getElementById('notionSizeBtn');
-            dlg.classList.toggle('modal-fullscreen');
-            btn.textContent = dlg.classList.contains('modal-fullscreen') ? 'Restore' : 'Maximize';
-        }
-
-        // Quick Notes auto-save
-        document.getElementById('quickNotes').addEventListener('input', (e) => {
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            if (!sub) return;
-            sub.quickNotes = e.target.value;
-            saveSubjects();
-        });
-
-        // Resources
-        function renderResources(sub) {
-            const list = document.getElementById('resourcesList');
-            list.innerHTML = '';
-            (sub.resources || []).forEach((r, idx) => {
-                const row = document.createElement('div');
-                row.className = 'd-flex justify-content-between align-items-center small py-1 border-bottom';
-                row.innerHTML = `
-                    <a href="${r.url}" target="_blank" class="text-decoration-none" style="color: #d81b60;">${r.title}</a>
-                    <button class="btn btn-sm text-danger p-0" onclick="deleteResource(${idx})">&times;</button>
-                `;
-                list.appendChild(row);
-            });
-        }
-
-        function deleteResource(idx) {
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            sub.resources.splice(idx, 1);
-            saveSubjects();
-            renderResources(sub);
-        }
-
-        // Tasks (Assignment Tracker)
-        function priorityStyle(p) {
-            if (p === 'High') return 'background-color: #fce4ec; color: #d81b60;';
-            if (p === 'Medium') return 'background-color: #fff3cd; color: #856404;';
-            return 'background-color: #e9ecef; color: #495057;';
-        }
-
-        function renderTasks(sub) {
-            const tbody = document.getElementById('tasksTableBody');
-            tbody.innerHTML = '';
-            const tasks = sub.tasks || [];
-            const doneCount = tasks.filter(t => t.done).length;
-            document.getElementById('assignmentsCompletedText').textContent = `${doneCount} of ${tasks.length} assignments completed`;
-
-            tasks.forEach((t, idx) => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td><input type="checkbox" class="form-check-input" ${t.done ? 'checked' : ''} onchange="toggleTaskDone(${idx})" style="accent-color: #ec407a;"></td>
-                    <td class="fw-semibold ${t.done ? 'task-done-title' : ''}">${t.title}</td>
-                    <td class="text-muted small">${t.due}</td>
-                    <td><span class="badge px-2 py-1" style="${priorityStyle(t.priority)}">${t.priority}</span></td>
-                    <td><span class="badge px-2 py-1" style="background-color: ${t.done ? '#d1e7dd' : '#fce4ec'}; color: ${t.done ? '#0f5132' : '#d81b60'};">${t.done ? 'Done' : (t.status || 'To do')}</span></td>
-                    <td class="text-end"><button class="btn btn-sm px-2 py-1" style="background-color: #fce4ec; color: #d81b60;" onclick="deleteTask(${idx})">Delete</button></td>
-                `;
-                tbody.appendChild(tr);
-            });
-            updateProgressUI(sub);
-        }
-
-        function toggleTaskDone(idx) {
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            sub.tasks[idx].done = !sub.tasks[idx].done;
-            saveSubjects();
-            renderTasks(sub);
-        }
-
-        function deleteTask(idx) {
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            sub.tasks.splice(idx, 1);
-            saveSubjects();
-            renderTasks(sub);
-        }
-
-        // Form Submissions
-        document.getElementById('addSubjectForm').addEventListener('submit', (e) => {
+        document.getElementById('editTaskForm').addEventListener('submit', (e) => {
             e.preventDefault();
-            const name = document.getElementById('subName').value.trim();
-            const badge = document.getElementById('subBadge').value.trim().toUpperCase();
-            const code = document.getElementById('subCode').value.trim().toUpperCase();
-            const cardDesc = document.getElementById('subDesc').value.trim();
-            subjects.push({ id: 'sub_' + Date.now(), badge, code, name, cardDesc, quickNotes: '', units: [], resources: [], tasks: [] });
-            saveSubjects();
-            renderDirectory();
-            e.target.reset();
-            bootstrap.Modal.getInstance(document.getElementById('addSubjectModal')).hide();
+            const index = document.getElementById('editTaskIndex').value;
+            tasks[index] = {
+                title: document.getElementById('editTaskTitle').value.trim(),
+                subject: document.getElementById('editTaskSubject').value.trim(),
+                day: document.getElementById('editTaskDay').value.trim(),
+                month: document.getElementById('editTaskMonth').value.trim().toUpperCase(),
+                due: document.getElementById('editTaskDue').value.trim(),
+                priority: document.getElementById('editTaskPriority').value
+            };
+            localStorage.setItem('semspace_tasks', JSON.stringify(tasks));
+            renderTasks();
+            editModal.hide();
         });
 
-        document.getElementById('addUnitForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            sub.units.push({
-                id: 'u_' + Date.now(),
-                title: document.getElementById('unitTitleInput').value.trim(),
-                meta: document.getElementById('unitMetaInput').value.trim(),
-                done: false,
-                content: '<p></p>'
-            });
-            saveSubjects();
-            renderUnits(sub);
-            updateProgressUI(sub);
-            e.target.reset();
-            bootstrap.Modal.getInstance(document.getElementById('addUnitModal')).hide();
-        });
-
-        document.getElementById('addTaskForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            sub.tasks.push({
-                id: 't_' + Date.now(),
-                title: document.getElementById('taskNameInput').value.trim(),
-                due: document.getElementById('taskDueInput').value.trim(),
-                priority: document.getElementById('taskPriorityInput').value,
-                status: 'To do',
-                done: false
-            });
-            saveSubjects();
-            renderTasks(sub);
-            e.target.reset();
-            bootstrap.Modal.getInstance(document.getElementById('addTaskModal')).hide();
-        });
-
-        document.getElementById('addResourceForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const sub = subjects.find(s => s.id === activeSubjectId);
-            sub.resources.push({
-                title: document.getElementById('resTitleInput').value.trim(),
-                url: document.getElementById('resUrlInput').value.trim()
-            });
-            saveSubjects();
-            renderResources(sub);
-            e.target.reset();
-            bootstrap.Modal.getInstance(document.getElementById('addResourceModal')).hide();
-        });
-
-        // Init
-        const params = new URLSearchParams(window.location.search);
-        const startSub = params.get('subject');
-        if (startSub && subjects.some(s => s.id === startSub)) {
-            openSubject(startSub);
-        } else {
-            renderDirectory();
-        }
+        renderTasks();
     </script>
+
 </body>
 </html>
