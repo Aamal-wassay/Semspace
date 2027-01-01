@@ -45,6 +45,33 @@
             font-weight: 700;
         }
 
+        /* Categories Bar */
+        .cat-pill {
+            cursor: pointer;
+            border: 1px solid #f8bbd0;
+            background-color: #fff;
+            color: #2d2d2d;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.12s ease;
+        }
+        .cat-pill:hover {
+            background-color: #fff5f7;
+        }
+        .cat-pill.active-filter {
+            background-color: #fce4ec;
+            border-color: #ec407a;
+            color: #d81b60;
+            font-weight: 600;
+        }
+        .cat-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
         /* Month Grid */
         .month-grid {
             display: grid;
@@ -90,7 +117,7 @@
             cursor: pointer;
         }
 
-        /* Week & Day Time Grid (BriteToDo + Aesthetic Pink Palette) */
+        /* Week & Day Time Grid */
         .time-grid-wrapper {
             overflow-y: auto;
             max-height: 70vh;
@@ -191,7 +218,7 @@
             font-weight: 700;
         }
 
-        /* Right Slide-over Task Drawer (BriteToDo style in Pink & White) */
+        /* Right Slide-over Task Drawer */
         .task-drawer {
             position: fixed;
             top: 0;
@@ -232,15 +259,22 @@
             border-color: #2d2d2d;
             transform: scale(1.15);
         }
-        .quick-chip {
+        .repeat-day-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
             border: 1px solid #f8bbd0;
-            background-color: #fff5f7;
+            background-color: #fff;
             color: #d81b60;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 600;
-            border-radius: 8px;
-            padding: 6px 10px;
             cursor: pointer;
+            padding: 0;
+        }
+        .repeat-day-btn.active {
+            background-color: #ec407a;
+            border-color: #ec407a;
+            color: #fff;
         }
     </style>
 </head>
@@ -282,6 +316,14 @@
             </div>
         </div>
 
+        <!-- Google Calendar-style Categories Bar -->
+        <div class="cal-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div id="categoriesBar" class="d-flex flex-wrap align-items-center gap-2">
+                <!-- Rendered by JS -->
+            </div>
+            <button class="btn btn-sm px-3" style="border: 1px solid #f8bbd0; color: #d81b60;" data-bs-toggle="modal" data-bs-target="#addCategoryModal">+ New Category</button>
+        </div>
+
         <!-- Calendar Container -->
         <div class="cal-card overflow-hidden">
             <div id="calendar-view-container">
@@ -299,7 +341,7 @@
     <!-- Backdrop for Drawer -->
     <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
 
-    <!-- Right Slide-over Task Drawer (BriteToDo-inspired in Pink & White) -->
+    <!-- Right Slide-over Task Drawer -->
     <div id="taskDrawer" class="task-drawer">
         <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom" style="border-color: #fce4ec; background-color: #fff9fb;">
             <span class="small fw-bold" style="color: #d81b60;">SCHEDULE BLOCK</span>
@@ -317,7 +359,7 @@
             <div class="p-3 rounded-3 mb-3" style="background-color: #fff5f7; border: 1px solid #fce4ec;">
                 <div class="mb-2">
                     <label class="form-label small text-muted mb-1">Date</label>
-                    <input type="date" id="drawerDate" class="form-control form-control-sm" style="border-color: #f8bbd0;">
+                    <input type="date" id="drawerDate" class="form-control form-control-sm" style="border-color: #f8bbd0;" onchange="updateRepeatDropdownLabels()">
                 </div>
                 <div class="row g-2">
                     <div class="col-6">
@@ -327,6 +369,59 @@
                     <div class="col-6">
                         <label class="form-label small text-muted mb-1">End time</label>
                         <input type="time" id="drawerEnd" class="form-control form-control-sm" style="border-color: #f8bbd0;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category (Google Calendar style) -->
+            <div class="mb-3">
+                <label class="form-label small fw-bold text-muted mb-1">Category</label>
+                <div class="d-flex gap-2">
+                    <select id="drawerCategory" class="form-select form-select-sm" style="border-color: #f8bbd0;"></select>
+                    <button type="button" class="btn btn-sm px-2" style="border: 1px solid #f8bbd0; color: #d81b60;" title="New category" data-bs-toggle="modal" data-bs-target="#addCategoryModal">+</button>
+                </div>
+            </div>
+
+            <!-- Repeat (Google Calendar style) -->
+            <div class="mb-3">
+                <label class="form-label small fw-bold text-muted mb-1">Repeat</label>
+                <select id="drawerRepeat" class="form-select form-select-sm" style="border-color: #f8bbd0;" onchange="toggleCustomRepeat()">
+                    <option value="none">Does not repeat</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly on this day</option>
+                    <option value="weekdays">Every weekday (Mon – Fri)</option>
+                    <option value="monthly">Monthly on this date</option>
+                    <option value="yearly">Annually on this date</option>
+                    <option value="custom">Custom...</option>
+                </select>
+
+                <!-- Custom Repeat Box -->
+                <div id="customRepeatBox" class="p-3 rounded-3 mt-2" style="display: none; background-color: #fff5f7; border: 1px solid #fce4ec;">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <small class="text-muted">Repeat every</small>
+                        <input type="number" id="customInterval" class="form-control form-control-sm" value="1" min="1" max="99" style="width: 60px; border-color: #f8bbd0;">
+                        <select id="customUnit" class="form-select form-select-sm" style="width: auto; border-color: #f8bbd0;" onchange="toggleCustomWeekdays()">
+                            <option value="day">day(s)</option>
+                            <option value="week" selected>week(s)</option>
+                            <option value="month">month(s)</option>
+                            <option value="year">year(s)</option>
+                        </select>
+                    </div>
+                    <div id="customWeekdaysWrap" class="mb-2">
+                        <small class="text-muted d-block mb-1">Repeat on</small>
+                        <div class="d-flex gap-1">
+                            <button type="button" class="repeat-day-btn" data-day="0" onclick="this.classList.toggle('active')">S</button>
+                            <button type="button" class="repeat-day-btn" data-day="1" onclick="this.classList.toggle('active')">M</button>
+                            <button type="button" class="repeat-day-btn" data-day="2" onclick="this.classList.toggle('active')">T</button>
+                            <button type="button" class="repeat-day-btn" data-day="3" onclick="this.classList.toggle('active')">W</button>
+                            <button type="button" class="repeat-day-btn" data-day="4" onclick="this.classList.toggle('active')">T</button>
+                            <button type="button" class="repeat-day-btn" data-day="5" onclick="this.classList.toggle('active')">F</button>
+                            <button type="button" class="repeat-day-btn" data-day="6" onclick="this.classList.toggle('active')">S</button>
+                        </div>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block mb-1">Ends on (optional)</small>
+                        <input type="date" id="customEndDate" class="form-control form-control-sm" style="border-color: #f8bbd0;">
                     </div>
                 </div>
             </div>
@@ -354,17 +449,9 @@
             </div>
 
             <!-- Notes -->
-            <div class="mb-3">
+            <div class="mb-2">
                 <label class="form-label small fw-bold text-muted mb-1">Notes</label>
                 <textarea id="drawerNotes" class="form-control form-control-sm" rows="3" placeholder="Add details or subtasks..." style="border-color: #f8bbd0;"></textarea>
-            </div>
-
-            <!-- Pink Aesthetic Block Color Palette (from your 3rd pic) -->
-            <div class="mb-2">
-                <label class="form-label small fw-bold text-muted mb-2 d-block">Block Color</label>
-                <div id="colorPalette" class="d-flex gap-2 flex-wrap">
-                    <!-- Rendered by JS -->
-                </div>
             </div>
         </div>
 
@@ -378,27 +465,68 @@
         </div>
     </div>
 
+    <!-- Add Category Modal -->
+    <div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content rounded-4 border-0 shadow" style="background-color: #fff5f7;">
+                <div class="modal-header border-0 pb-0">
+                    <h6 class="modal-title fw-bold" style="color: #d81b60;">New Category</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addCategoryForm">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Category Name</label>
+                            <input type="text" id="catNameInput" class="form-control form-control-sm" placeholder="e.g. Exams, Classes, Gym" style="border-color: #f8bbd0;" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold d-block">Choose Colour</label>
+                            <div id="catColorSwatches" class="d-flex gap-2 flex-wrap mb-2">
+                                <div class="color-dot active" data-color="#ec407a" style="background-color: #ec407a;"></div>
+                                <div class="color-dot" data-color="#ab47bc" style="background-color: #ab47bc;"></div>
+                                <div class="color-dot" data-color="#5c6bc0" style="background-color: #5c6bc0;"></div>
+                                <div class="color-dot" data-color="#29b6f6" style="background-color: #29b6f6;"></div>
+                                <div class="color-dot" data-color="#26a69a" style="background-color: #26a69a;"></div>
+                                <div class="color-dot" data-color="#ffa726" style="background-color: #ffa726;"></div>
+                                <div class="color-dot" data-color="#ef5350" style="background-color: #ef5350;"></div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <small class="text-muted">Or custom:</small>
+                                <input type="color" id="catColorPicker" class="form-control form-control-color p-0" value="#ec407a" style="width: 36px; height: 28px;">
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-sm text-white px-3" style="background-color: #ec407a;">Add</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         const STORAGE_KEY = 'semspace_calendar_events_v1';
+        const CAT_KEY = 'semspace_calendar_categories_v1';
 
-        // Soft Pink / Rose / Berry Palette inspired by your 3rd image
-        const PALETTE = [
-            { id: 'blush', bg: '#fce4ec', text: '#880e4f', border: '#f8bbd0' },
-            { id: 'rose', bg: '#f8bbd0', text: '#6a0b3c', border: '#f48fb1' },
-            { id: 'berry', bg: '#d81b60', text: '#ffffff', border: '#ad1457' },
-            { id: 'wine', bg: '#880e4f', text: '#ffffff', border: '#560027' },
-            { id: 'dusty', bg: '#d7a9b3', text: '#4a232b', border: '#c48f9b' },
-            { id: 'cream', bg: '#f5e6e8', text: '#5c3c42', border: '#e5ced1' }
+        const defaultCategories = [
+            { id: 'cat_study', name: 'Study', color: '#d81b60' },
+            { id: 'cat_classes', name: 'Classes', color: '#ab47bc' },
+            { id: 'cat_assignments', name: 'Assignments', color: '#ef5350' },
+            { id: 'cat_break', name: 'Personal / Break', color: '#26a69a' }
         ];
+
+        let categories = JSON.parse(localStorage.getItem(CAT_KEY)) || defaultCategories;
+        let activeCategoryFilter = 'all';
 
         const START_HOUR = 6;   // 6 AM
         const END_HOUR = 23;    // 11 PM
         const HOUR_HEIGHT = 60; // 60px per hour
 
         let currentView = 'month';
-        let selectedDate = new Date(); // Today
+        let selectedDate = new Date();
         let editingEventId = null;
-        let selectedColorId = 'blush';
 
         function formatISO(d) {
             const y = d.getFullYear();
@@ -419,16 +547,84 @@
             return m === 0 ? `${h}${ampm}` : `${h}:${String(m).padStart(2, '0')}${ampm}`;
         }
 
-        function getColor(colorId) {
-            return PALETTE.find(c => c.id === colorId) || PALETTE[0];
+        function saveCategories() {
+            localStorage.setItem(CAT_KEY, JSON.stringify(categories));
+        }
+
+        function getCategory(catId) {
+            return categories.find(c => c.id === catId) || categories[0] || { id: 'default', name: 'General', color: '#ec407a' };
+        }
+
+        // Convert hex color to soft display style
+        function getCategoryBlockStyle(ev) {
+            const cat = getCategory(ev.categoryId);
+            return { bg: cat.color, text: '#ffffff', border: cat.color };
+        }
+
+        // Check if an event occurs on targetDate (supports repeat rules)
+        function occursOnDate(ev, targetISO) {
+            if (!ev.repeat || ev.repeat.type === 'none') {
+                return ev.date === targetISO;
+            }
+            if (targetISO < ev.date) return false;
+            if (ev.repeat.endDate && targetISO > ev.repeat.endDate) return false;
+
+            const start = new Date(ev.date + 'T00:00:00');
+            const target = new Date(targetISO + 'T00:00:00');
+            const diffDays = Math.round((target - start) / 86400000);
+            const targetDow = target.getDay();
+
+            switch (ev.repeat.type) {
+                case 'daily':
+                    return true;
+                case 'weekly':
+                    return targetDow === start.getDay();
+                case 'weekdays':
+                    return targetDow >= 1 && targetDow <= 5;
+                case 'monthly':
+                    return target.getDate() === start.getDate();
+                case 'yearly':
+                    return target.getDate() === start.getDate() && target.getMonth() === start.getMonth();
+                case 'custom': {
+                    const interval = Math.max(1, parseInt(ev.repeat.interval, 10) || 1);
+                    const unit = ev.repeat.unit || 'week';
+                    if (unit === 'day') {
+                        return diffDays % interval === 0;
+                    } else if (unit === 'week') {
+                        const startOfStartWeek = new Date(start);
+                        startOfStartWeek.setDate(start.getDate() - start.getDay());
+                        const startOfTargetWeek = new Date(target);
+                        startOfTargetWeek.setDate(target.getDate() - target.getDay());
+                        const diffWeeks = Math.round((startOfTargetWeek - startOfStartWeek) / (7 * 86400000));
+                        const daysArr = (ev.repeat.days && ev.repeat.days.length) ? ev.repeat.days : [start.getDay()];
+                        return diffWeeks % interval === 0 && daysArr.includes(targetDow);
+                    } else if (unit === 'month') {
+                        const monthDiff = (target.getFullYear() - start.getFullYear()) * 12 + (target.getMonth() - start.getMonth());
+                        return monthDiff >= 0 && monthDiff % interval === 0 && target.getDate() === start.getDate();
+                    } else if (unit === 'year') {
+                        const yearDiff = target.getFullYear() - start.getFullYear();
+                        return yearDiff >= 0 && yearDiff % interval === 0 && target.getMonth() === start.getMonth() && target.getDate() === start.getDate();
+                    }
+                    return false;
+                }
+                default:
+                    return ev.date === targetISO;
+            }
+        }
+
+        function getEventsForDate(iso) {
+            return events
+                .filter(e => occursOnDate(e, iso))
+                .filter(e => activeCategoryFilter === 'all' || e.categoryId === activeCategoryFilter)
+                .sort((a, b) => a.start.localeCompare(b.start));
         }
 
         // Default starter events on today's date
         const todayStr = formatISO(new Date());
         const defaultEvents = [
-            { id: 'e1', title: 'Morning Study', date: todayStr, start: '09:00', end: '11:00', priority: 'High', tag: 'C Programming', location: 'Desk', notes: '', color: 'berry', done: false },
-            { id: 'e2', title: 'Coffee & Break', date: todayStr, start: '11:30', end: '12:30', priority: 'Low', tag: 'Break', location: '', notes: '', color: 'dusty', done: false },
-            { id: 'e3', title: 'Problem Set 03', date: todayStr, start: '14:00', end: '16:00', priority: 'Medium', tag: 'Eng. Maths', location: 'Library', notes: '', color: 'blush', done: false }
+            { id: 'e1', title: 'Morning Study', date: todayStr, start: '09:00', end: '11:00', priority: 'High', tag: 'C Programming', location: 'Desk', notes: '', categoryId: 'cat_study', done: false, repeat: { type: 'none' } },
+            { id: 'e2', title: 'Coffee & Break', date: todayStr, start: '11:30', end: '12:30', priority: 'Low', tag: 'Break', location: '', notes: '', categoryId: 'cat_break', done: false, repeat: { type: 'none' } },
+            { id: 'e3', title: 'Problem Set 03', date: todayStr, start: '14:00', end: '16:00', priority: 'Medium', tag: 'Eng. Maths', location: 'Library', notes: '', categoryId: 'cat_assignments', done: false, repeat: { type: 'none' } }
         ];
 
         let events = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultEvents;
@@ -436,6 +632,80 @@
         function saveEvents() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
         }
+
+        // ==================== CATEGORIES UI ====================
+        function renderCategories() {
+            const bar = document.getElementById('categoriesBar');
+            const select = document.getElementById('drawerCategory');
+            bar.innerHTML = '';
+            select.innerHTML = '';
+
+            // "All" pill
+            const allPill = document.createElement('span');
+            allPill.className = `badge rounded-pill px-3 py-2 cat-pill ${activeCategoryFilter === 'all' ? 'active-filter' : ''}`;
+            allPill.textContent = 'All';
+            allPill.onclick = () => {
+                activeCategoryFilter = 'all';
+                renderCategories();
+                render();
+            };
+            bar.appendChild(allPill);
+
+            categories.forEach(cat => {
+                const pill = document.createElement('span');
+                pill.className = `badge rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 cat-pill ${activeCategoryFilter === cat.id ? 'active-filter' : ''}`;
+                pill.innerHTML = `
+                    <span class="cat-dot" style="background-color: ${cat.color};"></span>
+                    <span>${cat.name}</span>
+                    <span class="text-muted ms-1" style="cursor: pointer;" onclick="deleteCategory(event, '${cat.id}')">&times;</span>
+                `;
+                pill.onclick = () => {
+                    activeCategoryFilter = cat.id;
+                    renderCategories();
+                    render();
+                };
+                bar.appendChild(pill);
+
+                const opt = document.createElement('option');
+                opt.value = cat.id;
+                opt.textContent = cat.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function deleteCategory(e, catId) {
+            e.stopPropagation();
+            if (categories.length <= 1) {
+                alert('Keep at least one category.');
+                return;
+            }
+            categories = categories.filter(c => c.id !== catId);
+            if (activeCategoryFilter === catId) activeCategoryFilter = 'all';
+            saveCategories();
+            renderCategories();
+            render();
+        }
+
+        document.querySelectorAll('#catColorSwatches .color-dot').forEach(dot => {
+            dot.addEventListener('click', () => {
+                document.querySelectorAll('#catColorSwatches .color-dot').forEach(d => d.classList.remove('active'));
+                dot.classList.add('active');
+                document.getElementById('catColorPicker').value = dot.dataset.color;
+            });
+        });
+
+        document.getElementById('addCategoryForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('catNameInput').value.trim();
+            const color = document.getElementById('catColorPicker').value;
+            const newCat = { id: 'cat_' + Date.now(), name, color };
+            categories.push(newCat);
+            saveCategories();
+            renderCategories();
+            document.getElementById('drawerCategory').value = newCat.id;
+            e.target.reset();
+            bootstrap.Modal.getInstance(document.getElementById('addCategoryModal')).hide();
+        });
 
         // ==================== VIEW NAVIGATION ====================
         function setView(view) {
@@ -485,7 +755,7 @@
 
         function getStartOfWeek(d) {
             const copy = new Date(d);
-            const day = copy.getDay(); // 0=Sun
+            const day = copy.getDay();
             copy.setDate(copy.getDate() - day);
             return copy;
         }
@@ -518,14 +788,15 @@
 
                 const iso = formatISO(cellDate);
                 const isToday = iso === todayStr;
-                const dayEvents = events.filter(e => e.date === iso).sort((a, b) => a.start.localeCompare(b.start));
+                const dayEvents = getEventsForDate(iso);
 
                 html += `<div class="month-cell ${isOther ? 'other-month' : ''}" onclick="openNewTaskAt('${iso}', '09:00', '10:00')">`;
                 html += `<div class="small ${isToday ? 'today-pill' : 'fw-semibold'}">${cellDate.getDate()}</div>`;
 
                 dayEvents.slice(0, 3).forEach(ev => {
-                    const c = getColor(ev.color);
-                    html += `<div class="month-event-pill" style="background-color: ${c.bg}; color: ${c.text}; border: 1px solid ${c.border}; ${ev.done ? 'text-decoration: line-through; opacity: 0.7;' : ''}" onclick="event.stopPropagation(); openEditTask('${ev.id}')">${format12Hour(ev.start)} ${ev.title}</div>`;
+                    const c = getCategoryBlockStyle(ev);
+                    const repIcon = ev.repeat && ev.repeat.type !== 'none' ? '↻ ' : '';
+                    html += `<div class="month-event-pill" style="background-color: ${c.bg}; color: ${c.text}; border: 1px solid ${c.border}; ${ev.done ? 'text-decoration: line-through; opacity: 0.7;' : ''}" onclick="event.stopPropagation(); openEditTask('${ev.id}')">${repIcon}${format12Hour(ev.start)} ${ev.title}</div>`;
                 });
                 if (dayEvents.length > 3) {
                     html += `<div class="small text-muted" style="font-size: 10px;">+${dayEvents.length - 3} more</div>`;
@@ -541,7 +812,6 @@
             const cols = `65px repeat(${days.length}, 1fr)`;
             let html = `<div class="time-grid-wrapper">`;
 
-            // Header Row
             html += `<div class="time-grid-header" style="grid-template-columns: ${cols};">`;
             html += `<div class="small text-muted d-flex align-items-center justify-content-center" style="font-size: 10px;">GMT</div>`;
             days.forEach(d => {
@@ -556,10 +826,8 @@
             });
             html += `</div>`;
 
-            // Body Grid
             html += `<div class="time-grid-body" style="grid-template-columns: ${cols};">`;
 
-            // Time labels column
             html += `<div>`;
             for (let h = START_HOUR; h <= END_HOUR; h++) {
                 const label = format12Hour(`${String(h).padStart(2, '0')}:00`);
@@ -567,7 +835,6 @@
             }
             html += `</div>`;
 
-            // Day columns with clickable hour slots + positioned event blocks
             days.forEach(d => {
                 const iso = formatISO(d);
                 html += `<div class="day-column">`;
@@ -578,21 +845,21 @@
                     html += `<div class="hour-slot" onclick="openNewTaskAt('${iso}', '${startStr}', '${endStr}')"></div>`;
                 }
 
-                // Events for this day
-                const dayEvents = events.filter(e => e.date === iso);
+                const dayEvents = getEventsForDate(iso);
                 dayEvents.forEach(ev => {
                     const startMin = parseTimeToMinutes(ev.start) - START_HOUR * 60;
                     const endMin = parseTimeToMinutes(ev.end) - START_HOUR * 60;
                     const clampedTop = Math.max(0, (startMin / 60) * HOUR_HEIGHT);
                     const durationMin = Math.max(30, endMin - startMin);
                     const height = (durationMin / 60) * HOUR_HEIGHT - 3;
-                    const c = getColor(ev.color);
+                    const c = getCategoryBlockStyle(ev);
+                    const repIcon = ev.repeat && ev.repeat.type !== 'none' ? '↻ ' : '';
 
                     html += `
                         <div class="time-block ${ev.done ? 'done' : ''}"
                              style="top: ${clampedTop}px; height: ${height}px; background-color: ${c.bg}; color: ${c.text}; border: 1px solid ${c.border};"
                              onclick="event.stopPropagation(); openEditTask('${ev.id}')">
-                            <div class="fw-bold tb-title">${ev.title}</div>
+                            <div class="fw-bold tb-title">${repIcon}${ev.title}</div>
                             <div style="font-size: 11px; opacity: 0.9;">${format12Hour(ev.start)} – ${format12Hour(ev.end)}</div>
                         </div>
                     `;
@@ -624,7 +891,7 @@
                 for (let d = 1; d <= daysInMonth; d++) {
                     const iso = formatISO(new Date(year, m, d));
                     const isToday = iso === todayStr;
-                    const hasEv = events.some(e => e.date === iso);
+                    const hasEv = getEventsForDate(iso).length > 0;
                     html += `<div class="mini-day ${isToday ? 'is-today' : (hasEv ? 'has-event' : '')}" onclick="selectedDate = new Date(${year}, ${m}, ${d}); setView('day');">${d}</div>`;
                 }
 
@@ -635,27 +902,34 @@
             return html;
         }
 
-        // ==================== DRAWER LOGIC ====================
-        function renderColorPalette() {
-            const wrap = document.getElementById('colorPalette');
-            wrap.innerHTML = '';
-            PALETTE.forEach(c => {
-                const dot = document.createElement('div');
-                dot.className = `color-dot ${c.id === selectedColorId ? 'active' : ''}`;
-                dot.style.backgroundColor = c.bg;
-                dot.style.borderColor = c.id === selectedColorId ? '#2d2d2d' : c.border;
-                dot.onclick = () => {
-                    selectedColorId = c.id;
-                    renderColorPalette();
-                };
-                wrap.appendChild(dot);
-            });
+        // ==================== REPEAT UI LOGIC ====================
+        function updateRepeatDropdownLabels() {
+            const dateVal = document.getElementById('drawerDate').value;
+            if (!dateVal) return;
+            const d = new Date(dateVal + 'T00:00:00');
+            const weekday = d.toLocaleString('en-US', { weekday: 'long' });
+            const monthDay = d.toLocaleString('en-US', { month: 'long', day: 'numeric' });
+            const sel = document.getElementById('drawerRepeat');
+            sel.querySelector('option[value="weekly"]').textContent = `Weekly on ${weekday}`;
+            sel.querySelector('option[value="monthly"]').textContent = `Monthly on day ${d.getDate()}`;
+            sel.querySelector('option[value="yearly"]').textContent = `Annually on ${monthDay}`;
         }
 
+        function toggleCustomRepeat() {
+            const val = document.getElementById('drawerRepeat').value;
+            document.getElementById('customRepeatBox').style.display = val === 'custom' ? 'block' : 'none';
+            toggleCustomWeekdays();
+        }
+
+        function toggleCustomWeekdays() {
+            const unit = document.getElementById('customUnit').value;
+            document.getElementById('customWeekdaysWrap').style.display = unit === 'week' ? 'block' : 'none';
+        }
+
+        // ==================== DRAWER LOGIC ====================
         function openDrawer() {
             document.getElementById('taskDrawer').classList.add('open');
             document.getElementById('drawerBackdrop').classList.add('open');
-            renderColorPalette();
         }
 
         function closeDrawer() {
@@ -663,19 +937,33 @@
             document.getElementById('drawerBackdrop').classList.remove('open');
         }
 
+        function resetRepeatUI(isoDate) {
+            document.getElementById('drawerRepeat').value = 'none';
+            document.getElementById('customInterval').value = 1;
+            document.getElementById('customUnit').value = 'week';
+            document.getElementById('customEndDate').value = '';
+            const dow = new Date(isoDate + 'T00:00:00').getDay();
+            document.querySelectorAll('.repeat-day-btn').forEach(btn => {
+                btn.classList.toggle('active', Number(btn.dataset.day) === dow);
+            });
+            updateRepeatDropdownLabels();
+            toggleCustomRepeat();
+        }
+
         function openNewTaskAt(isoDate, startStr, endStr) {
             editingEventId = null;
-            selectedColorId = 'blush';
             document.getElementById('drawerTitle').value = '';
             document.getElementById('drawerDone').checked = false;
             document.getElementById('drawerDate').value = isoDate;
             document.getElementById('drawerStart').value = startStr;
             document.getElementById('drawerEnd').value = endStr;
+            document.getElementById('drawerCategory').value = categories[0]?.id || '';
             document.getElementById('drawerPriority').value = 'Medium';
             document.getElementById('drawerTag').value = '';
             document.getElementById('drawerLocation').value = '';
             document.getElementById('drawerNotes').value = '';
             document.getElementById('drawerDeleteBtn').style.visibility = 'hidden';
+            resetRepeatUI(isoDate);
             openDrawer();
             setTimeout(() => document.getElementById('drawerTitle').focus(), 150);
         }
@@ -684,17 +972,30 @@
             const ev = events.find(e => e.id === id);
             if (!ev) return;
             editingEventId = id;
-            selectedColorId = ev.color || 'blush';
             document.getElementById('drawerTitle').value = ev.title;
             document.getElementById('drawerDone').checked = !!ev.done;
             document.getElementById('drawerDate').value = ev.date;
             document.getElementById('drawerStart').value = ev.start;
             document.getElementById('drawerEnd').value = ev.end;
+            document.getElementById('drawerCategory').value = ev.categoryId || (categories[0]?.id || '');
             document.getElementById('drawerPriority').value = ev.priority || 'Medium';
             document.getElementById('drawerTag').value = ev.tag || '';
             document.getElementById('drawerLocation').value = ev.location || '';
             document.getElementById('drawerNotes').value = ev.notes || '';
             document.getElementById('drawerDeleteBtn').style.visibility = 'visible';
+
+            const rep = ev.repeat || { type: 'none' };
+            document.getElementById('drawerRepeat').value = rep.type || 'none';
+            document.getElementById('customInterval').value = rep.interval || 1;
+            document.getElementById('customUnit').value = rep.unit || 'week';
+            document.getElementById('customEndDate').value = rep.endDate || '';
+            const activeDays = (rep.days && rep.days.length) ? rep.days : [new Date(ev.date + 'T00:00:00').getDay()];
+            document.querySelectorAll('.repeat-day-btn').forEach(btn => {
+                btn.classList.toggle('active', activeDays.includes(Number(btn.dataset.day)));
+            });
+            updateRepeatDropdownLabels();
+            toggleCustomRepeat();
+
             openDrawer();
         }
 
@@ -704,18 +1005,28 @@
             const start = document.getElementById('drawerStart').value || '09:00';
             const end = document.getElementById('drawerEnd').value || '10:00';
 
+            const repeatType = document.getElementById('drawerRepeat').value;
+            const repeat = { type: repeatType };
+            if (repeatType === 'custom') {
+                repeat.interval = Math.max(1, parseInt(document.getElementById('customInterval').value, 10) || 1);
+                repeat.unit = document.getElementById('customUnit').value;
+                repeat.days = Array.from(document.querySelectorAll('.repeat-day-btn.active')).map(b => Number(b.dataset.day));
+                repeat.endDate = document.getElementById('customEndDate').value || '';
+            }
+
             const payload = {
                 id: editingEventId || 'ev_' + Date.now(),
                 title,
                 date,
                 start,
                 end,
+                categoryId: document.getElementById('drawerCategory').value,
                 priority: document.getElementById('drawerPriority').value,
                 tag: document.getElementById('drawerTag').value.trim(),
                 location: document.getElementById('drawerLocation').value.trim(),
                 notes: document.getElementById('drawerNotes').value.trim(),
-                color: selectedColorId,
-                done: document.getElementById('drawerDone').checked
+                done: document.getElementById('drawerDone').checked,
+                repeat
             };
 
             if (editingEventId) {
@@ -738,7 +1049,7 @@
             render();
         }
 
-        // Initial render
+        renderCategories();
         render();
     </script>
 </body>
