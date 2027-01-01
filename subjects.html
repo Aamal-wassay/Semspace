@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SemSpace - Subjects</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #fff5f7;
+            color: #2d2d2d;
+        }
+        .subject-title-link {
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+        .subject-title-link:hover {
+            color: #d81b60;
+            text-decoration: underline;
+        }
+        .unit-row {
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        .unit-row:hover {
+            background-color: #fff5f7;
+        }
+        /* Dark Notion-style Modal */
+        .notion-modal .modal-content {
+            background-color: #191919;
+            color: #e6e6e6;
+            border: 1px solid #2e2e2e;
+            border-radius: 12px;
+        }
+        .notion-modal .modal-header {
+            border-bottom: 1px solid #2e2e2e;
+            background-color: #1f1f1f;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+        }
+        .notion-modal.fullscreen .modal-dialog {
+            max-width: 100vw;
+            width: 100vw;
+            height: 100vh;
+            margin: 0;
+        }
+        .notion-modal.fullscreen .modal-content {
+            height: 100vh;
+            border-radius: 0;
+            border: none;
+        }
+        .notion-toolbar button {
+            background-color: #2a2a2a;
+            color: #e6e6e6;
+            border: 1px solid #3a3a3a;
+            font-size: 13px;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+        .notion-toolbar button:hover {
+            background-color: #3a3a3a;
+        }
+        .notion-editor-area {
+            min-height: 360px;
+            outline: none;
+            line-height: 1.7;
+            font-size: 15px;
+        }
+        .notion-editor-area hr {
+            border-color: #3f3f3f;
+            opacity: 1;
+            margin: 18px 0;
+        }
+        .notion-todo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 6px 0;
+        }
+        .notion-todo input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #ec407a;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .notion-todo-text {
+            flex-grow: 1;
+            outline: none;
+        }
+        .notion-todo.done .notion-todo-text {
+            text-decoration: line-through;
+            color: #7d7d7d;
+        }
+        .task-done {
+            text-decoration: line-through;
+            color: #888;
+        }
+        [contenteditable="true"]:focus {
+            outline: 1px dashed #f48fb1;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom py-3">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="index.html">
+                <span class="badge me-2 px-2 py-1" style="background-color: #fce4ec; color: #d81b60;">s.</span>
+                <span>SemSpace</span>
+                <small class="text-muted ms-3 fw-normal" style="font-size: 11px; letter-spacing: 1px;">YOUR SEMESTER, SIMPLIFIED</small>
+            </a>
+            <div class="navbar-nav ms-auto d-flex flex-row align-items-center gap-2">
+                <a class="nav-link px-3" href="index.html">Home</a>
+                <a class="nav-link fw-semibold px-3 py-1 rounded" href="subjects.html" style="background-color: #fce4ec; color: #d81b60;">Subjects</a>
+                <a class="btn btn-sm text-white px-3 py-2" href="add-task.html" style="background-color: #ec407a;">+ Add Task</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+
+        <!-- ==================== VIEW 1: ALL SUBJECTS OVERVIEW ==================== -->
+        <div id="subjects-overview">
+            <div class="d-flex justify-content-between align-items-end mb-3">
+                <div>
+                    <h4 class="fw-bold mb-0">Your subjects</h4>
+                    <small class="text-muted">Click a subject name to open its workspace.</small>
+                </div>
+                <small id="subject-count-label" class="text-muted">3 subjects this semester</small>
+            </div>
+
+            <div id="subjects-grid" class="row mb-4">
+                <!-- Rendered by JS -->
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 2: SINGLE SUBJECT DETAIL ==================== -->
+        <div id="subject-detail" class="d-none">
+            <!-- Breadcrumb & Back -->
+            <div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
+                <div>
+                    <span>MY WORKSPACE / </span>
+                    <a href="javascript:void(0)" onclick="showOverview()" class="text-decoration-none text-muted">Subjects</a>
+                    <span> / </span>
+                    <strong id="detail-breadcrumb" style="color: #d81b60;"></strong>
+                </div>
+                <button class="btn btn-sm py-1 px-2" onclick="showOverview()" style="border: 1px solid #f8bbd0; color: #d81b60;">&larr; All Subjects</button>
+            </div>
+
+            <!-- Subject Header -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+                <div>
+                    <h2 id="detail-title" contenteditable="true" class="fw-bold mb-0"></h2>
+                    <p id="detail-tagline" contenteditable="true" class="text-muted mb-0"></p>
+                </div>
+                <span id="detail-code-badge" contenteditable="true" class="badge px-3 py-2 mt-2 mt-md-0" style="background-color: #fce4ec; color: #d81b60;"></span>
+            </div>
+
+            <!-- Subject Switcher Tabs -->
+            <div id="subject-tabs" class="d-flex flex-wrap gap-2 mb-4">
+                <!-- Rendered by JS -->
+            </div>
+
+            <!-- Main 3-Column Row: Units | Resource Links | Semester Progress & Quick Notes -->
+            <div class="row g-3 mb-4">
+                <!-- UNITS (replaces Lecture Notes) -->
+                <div class="col-lg-5">
+                    <div class="card p-3 h-100 rounded-3 border" style="border-color: #f8bbd0;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold mb-0">Units</h6>
+                            <div class="d-flex align-items-center gap-2">
+                                <small id="units-count" class="text-muted">0 units</small>
+                                <button class="btn btn-sm text-white px-2 py-0" style="background-color: #ec407a; font-size: 12px;" onclick="addUnit()">+ Add Unit</button>
+                            </div>
+                        </div>
+                        <div id="units-list">
+                            <!-- Rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RESOURCE LINKS -->
+                <div class="col-lg-4">
+                    <div class="card p-3 h-100 rounded-3 border" style="border-color: #f8bbd0;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold mb-0">Resource Links</h6>
+                            <div class="d-flex align-items-center gap-2">
+                                <small id="links-count" class="text-muted">0 links</small>
+                                <button class="btn btn-sm text-white px-2 py-0" style="background-color: #ec407a; font-size: 12px;" onclick="addResourceLink()">+ Add Link</button>
+                            </div>
+                        </div>
+                        <div id="links-list">
+                            <!-- Rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEMESTER PROGRESS & QUICK NOTES -->
+                <div class="col-lg-3 d-flex flex-column gap-3">
+                    <div class="card p-3 rounded-3 border" style="border-color: #f8bbd0;">
+                        <h6 class="fw-bold mb-2">Semester Progress</h6>
+                        <div class="d-flex align-items-baseline gap-2 mb-2">
+                            <span id="detail-progress-val" contenteditable="true" class="fs-3 fw-bold" style="color: #d81b60;">72</span>
+                            <span class="fw-bold" style="color: #d81b60;">%</span>
+                            <small class="text-muted">complete</small>
+                        </div>
+                        <div class="progress mb-2" style="height: 6px; background-color: #fce4ec;">
+                            <div id="detail-progress-bar" class="progress-bar" style="width: 72%; background-color: #ec407a;"></div>
+                        </div>
+                        <small class="text-muted d-block mb-2" style="font-size: 12px;">Click the number above to edit progress.</small>
+                        <div class="d-flex justify-content-between small">
+                            <span class="text-muted">Learning tasks</span>
+                            <strong id="detail-tasks-stat">0 / 0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between small">
+                            <span class="text-muted">Subjects</span>
+                            <strong id="detail-subjects-stat">3</strong>
+                        </div>
+                    </div>
+
+                    <div class="card p-3 rounded-3 border flex-grow-1" style="border-color: #f8bbd0;">
+                        <h6 class="fw-bold mb-0">Quick Notes</h6>
+                        <small class="text-muted mb-2 d-block">A thought for later...</small>
+                        <textarea id="detail-quick-notes" class="form-control form-control-sm" rows="4" placeholder="Write a quick note..."></textarea>
+                        <small id="quick-notes-saved" class="text-muted mt-1 d-block" style="font-size: 11px;">Saved automatically</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ASSIGNMENT TRACKER -->
+            <div class="card p-4 rounded-3 border" style="border-color: #f8bbd0;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0">Assignment Tracker</h5>
+                        <small class="text-muted">One task at a time. You've got this.</small>
+                    </div>
+                    <button class="btn btn-sm text-white px-3 py-2" style="background-color: #ec407a;" onclick="addAssignment()">+ Add Task</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table align-middle mb-2">
+                        <thead class="small text-muted">
+                            <tr>
+                                <th style="width: 36px;"></th>
+                                <th>Task name</th>
+                                <th>Due Date</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th style="width: 80px;">Delete</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assignment-tbody">
+                            <!-- Rendered by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <small id="assignment-summary" class="text-muted">0 of 0 assignments completed</small>
+            </div>
+        </div>
+
+        <!-- Bottom Caption -->
+        <div class="d-flex justify-content-between text-muted small mt-3">
+            <span>A little progress, every day.</span>
+            <span>SemSpace / Semester 1</span>
+        </div>
+    </div>
+
+    <!-- ==================== DARK NOTION-STYLE UNIT MODAL ==================== -->
+    <div class="modal fade notion-modal" id="unitNotionModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header py-2 px-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm text-light" id="toggleFullscreenBtn" title="Maximize / Restore" style="background-color: #2a2a2a; border: 1px solid #3a3a3a;">
+                            &#x26F6; Full Page
+                        </button>
+                        <small class="text-secondary" id="unitModalSubjectLabel"></small>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <!-- Unit Title -->
+                    <h2 id="unitModalTitle" contenteditable="true" class="fw-bold mb-1" style="outline: none;"></h2>
+                    <div class="small text-secondary mb-3">
+                        <span>Created: </span><span id="unitModalCreated"></span>
+                    </div>
+
+                    <!-- Notion-style Toolbar -->
+                    <div class="notion-toolbar d-flex flex-wrap gap-2 pb-3 mb-3 border-bottom border-secondary border-opacity-25">
+                        <button type="button" onclick="insertTodo()">&#9744; To-do</button>
+                        <button type="button" onclick="insertBullet()">&#8226; Bullet list</button>
+                        <button type="button" onclick="insertHeading()">H Heading</button>
+                        <button type="button" onclick="insertDivider()">&#8213; Divider line</button>
+                    </div>
+
+                    <!-- Editable Notion Page Content -->
+                    <div id="unitNotionEditor" class="notion-editor-area" contenteditable="true" data-placeholder="Write your notes, tasks, or progress here..."></div>
+                </div>
+                <div class="modal-footer py-2 px-3 border-top border-secondary border-opacity-25 d-flex justify-content-between">
+                    <small class="text-secondary" id="notionSaveStatus">All changes saved automatically</small>
+                    <button type="button" class="btn btn-sm btn-outline-light" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const STORAGE_KEY = 'semspace_subjects_v2';
+
+        const defaultData = [
+            {
+                id: 'c-programming',
+                badge: 'C',
+                code: 'CS101',
+                semLabel: 'CS101 · SEMESTER 1',
+                name: 'C Programming',
+                tagline: 'A home for your notes, useful links, and small wins.',
+                cardDesc: 'Loops, logic & a little debugging.',
+                progress: 72,
+                quickNotes: 'Ask about nested loops in Thursday\'s tutorial.\n\nRevise array indexing before starting Lab 04.',
+                units: [
+                    {
+                        id: 'u1',
+                        title: 'Getting started with C',
+                        subtitle: '12 Oct · 4 pages',
+                        status: 'Reviewed',
+                        created: new Date().toLocaleString(),
+                        content: '<div><b>Unit 1:-</b></div><div class="notion-todo"><input type="checkbox"><span class="notion-todo-text" contenteditable="true">Lectures done</span></div><div class="notion-todo"><input type="checkbox"><span class="notion-todo-text" contenteditable="true">Assignment done</span></div><hr><div>Add more notes or tasks here...</div>'
+                    },
+                    {
+                        id: 'u2',
+                        title: 'Operators & control flow',
+                        subtitle: '19 Oct · 6 pages',
+                        status: 'Reviewed',
+                        created: new Date().toLocaleString(),
+                        content: '<div><b>Unit 2:-</b></div><div class="notion-todo"><input type="checkbox"><span class="notion-todo-text" contenteditable="true">Revise if-else & switch</span></div>'
+                    },
+                    {
+                        id: 'u3',
+                        title: 'Loops & arrays',
+                        subtitle: '26 Oct · 5 pages',
+                        status: 'To review',
+                        created: new Date().toLocaleString(),
+                        content: '<div><b>Unit 3:-</b></div><div class="notion-todo"><input type="checkbox"><span class="notion-todo-text" contenteditable="true">Practice pattern printing</span></div>'
+                    }
+                ],
+                links: [
+                    { tag: 'YT', title: 'YouTube', desc: 'C programming crash course', action: 'Watch lesson →', url: '#' },
+                    { tag: 'PDF', title: 'PDF', desc: 'The C beginner\'s handbook', action: 'Read guide →', url: '#' },
+                    { tag: 'DR', title: 'Drive', desc: 'Class notes & shared resources', action: 'Open folder →', url: '#' }
+                ],
+                assignments: [
+                    { name: 'Lab 04: Loops & arrays', due: '28 Oct', priority: 'High', status: 'In progress', done: false },
+                    { name: 'Practice: Pattern printing', due: '30 Oct', priority: 'Medium', status: 'To do', done: false },
+                    { name: 'Quiz 02: Control flow', due: '03 Nov', priority: 'Medium', status: 'To do', done: false },
+                    { name: 'Lab 03: Conditionals', due: '24 Oct', priority: 'Low', status: 'Done', done: true }
+                ]
+            },
+            {
+                id: 'engineering-maths',
+                badge: 'M',
+                code: 'MA101',
+                semLabel: 'MA101 · SEMESTER 1',
+                name: 'Engineering Maths',
+                tagline: 'Small steps through big equations.',
+                cardDesc: 'Small steps through big equations.',
+                progress: 72,
+                quickNotes: '',
+                units: [
+                    {
+                        id: 'm1',
+                        title: 'Matrices & Determinants',
+                        subtitle: 'Unit 01',
+                        status: 'To review',
+                        created: new Date().toLocaleString(),
+                        content: '<div><b>Unit 1:-</b></div><div class="notion-todo"><input type="checkbox"><span class="notion-todo-text" contenteditable="true">Problem set 03</span></div>'
+                    }
+                ],
+                links: [
+                    { tag: 'PDF', title: 'PDF', desc: 'Formula sheet', action: 'Read guide →', url: '#' }
+                ],
+                assignments: [
+                    { name: 'Problem set 03: Matrices', due: '30 Oct', priority: 'Medium', status: 'To do', done: false }
+                ]
+            },
+            {
+                id: 'engineering-physics',
+                badge: 'P',
+                code: 'PH101',
+                semLabel: 'PH101 · SEMESTER 1',
+                name: 'Engineering Physics',
+                tagline: 'A little curiosity. A lot of discovery.',
+                cardDesc: 'A little curiosity. A lot of discovery.',
+                progress: 72,
+                quickNotes: '',
+                units: [
+                    {
+                        id: 'p1',
+                        title: 'Optics & Interference',
+                        subtitle: 'Unit 01',
+                        status: 'To review',
+                        created: new Date().toLocaleString(),
+                        content: '<div><b>Unit 1:-</b></div><div class="notion-todo"><input type="checkbox"><span class="notion-todo-text" contenteditable="true">Experiment 02 report</span></div>'
+                    }
+                ],
+                links: [
+                    { tag: 'DR', title: 'Drive', desc: 'Lab manuals & readings', action: 'Open folder →', url: '#' }
+                ],
+                assignments: [
+                    { name: 'Experiment 02: Lab report', due: '02 Nov', priority: 'Low', status: 'To do', done: false }
+                ]
+            }
+        ];
+
+        let subjects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData;
+        let currentSubjectId = null;
+        let currentUnitId = null;
+        const unitModalEl = document.getElementById('unitNotionModal');
+        const unitModal = new bootstrap.Modal(unitModalEl);
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+        }
+
+        function getCurrentSubject() {
+            return subjects.find(s => s.id === currentSubjectId);
+        }
+
+        // ==================== OVERVIEW RENDER ====================
+        function showOverview() {
+            currentSubjectId = null;
+            document.getElementById('subjects-overview').classList.remove('d-none');
+            document.getElementById('subject-detail').classList.add('d-none');
+            renderOverview();
+        }
+
+        function renderOverview() {
+            const grid = document.getElementById('subjects-grid');
+            document.getElementById('subject-count-label').textContent = `${subjects.length} subjects this semester`;
+            grid.innerHTML = '';
+
+            subjects.forEach(sub => {
+                const col = document.createElement('div');
+                col.className = 'col-md-4 mb-3';
+                col.innerHTML = `
+                    <div class="card p-3 h-100 rounded-3 border" style="border-color: #f8bbd0;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge fs-6 px-3 py-2" style="background-color: #fce4ec; color: #d81b60;">${sub.badge}</span>
+                            <small class="text-muted">${sub.code}</small>
+                        </div>
+                        <h5 class="fw-bold mb-1 subject-title-link" onclick="openSubject('${sub.id}')">${sub.name}</h5>
+                        <p class="text-muted small mb-3">${sub.cardDesc}</p>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-muted">Semester progress</span>
+                            <span class="fw-bold" style="color: #d81b60;">${sub.progress}%</span>
+                        </div>
+                        <div class="progress mb-1" style="height: 6px; background-color: #fce4ec;">
+                            <div class="progress-bar" style="width: ${sub.progress}%; background-color: #ec407a;"></div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(col);
+            });
+        }
+
+        // ==================== SUBJECT DETAIL RENDER ====================
+        function openSubject(id) {
+            currentSubjectId = id;
+            document.getElementById('subjects-overview').classList.add('d-none');
+            document.getElementById('subject-detail').classList.remove('d-none');
+            renderSubjectDetail();
+        }
+
+        function renderSubjectDetail() {
+            const sub = getCurrentSubject();
+            if (!sub) return;
+
+            document.getElementById('detail-breadcrumb').textContent = sub.name;
+            document.getElementById('detail-title').textContent = sub.name;
+            document.getElementById('detail-tagline').textContent = sub.tagline;
+            document.getElementById('detail-code-badge').textContent = sub.semLabel;
+            document.getElementById('detail-progress-val').textContent = sub.progress;
+            document.getElementById('detail-progress-bar').style.width = `${sub.progress}%`;
+            document.getElementById('detail-quick-notes').value = sub.quickNotes || '';
+            document.getElementById('detail-subjects-stat').textContent = subjects.length;
+
+            // Tabs
+            const tabs = document.getElementById('subject-tabs');
+            tabs.innerHTML = '';
+            subjects.forEach(s => {
+                const btn = document.createElement('button');
+                const active = s.id === sub.id;
+                btn.className = 'btn btn-sm px-3 py-1';
+                btn.style.cssText = active
+                    ? 'background-color: #fce4ec; color: #d81b60; font-weight: 600; border: none;'
+                    : 'background-color: transparent; color: #2d2d2d; border: none;';
+                btn.textContent = s.name;
+                btn.onclick = () => openSubject(s.id);
+                tabs.appendChild(btn);
+            });
+
+            renderUnits();
+            renderLinks();
+            renderAssignments();
+        }
+
+        // Editable header fields
+        document.getElementById('detail-title').addEventListener('input', (e) => {
+            const sub = getCurrentSubject();
+            sub.name = e.target.innerText;
+            document.getElementById('detail-breadcrumb').textContent = sub.name;
+            saveData();
+        });
+        document.getElementById('detail-tagline').addEventListener('input', (e) => {
+            const sub = getCurrentSubject();
+            sub.tagline = e.target.innerText;
+            saveData();
+        });
+        document.getElementById('detail-code-badge').addEventListener('input', (e) => {
+            const sub = getCurrentSubject();
+            sub.semLabel = e.target.innerText;
+            saveData();
+        });
+        document.getElementById('detail-progress-val').addEventListener('input', (e) => {
+            const sub = getCurrentSubject();
+            const val = Math.min(100, Math.max(0, parseInt(e.target.innerText) || 0));
+            sub.progress = val;
+            document.getElementById('detail-progress-bar').style.width = `${val}%`;
+            saveData();
+        });
+        document.getElementById('detail-quick-notes').addEventListener('input', (e) => {
+            const sub = getCurrentSubject();
+            sub.quickNotes = e.target.value;
+            saveData();
+        });
+
+        // ==================== UNITS SECTION ====================
+        function renderUnits() {
+            const sub = getCurrentSubject();
+            const list = document.getElementById('units-list');
+            document.getElementById('units-count').textContent = `${sub.units.length} ${sub.units.length === 1 ? 'unit' : 'units'}`;
+            list.innerHTML = '';
+
+            sub.units.forEach((unit, idx) => {
+                const num = String(idx + 1).padStart(2, '0');
+                const badgeStyle = unit.status === 'Reviewed'
+                    ? 'background-color: #d1e7dd; color: #0f5132;'
+                    : 'background-color: #fce4ec; color: #d81b60;';
+
+                const row = document.createElement('div');
+                row.className = 'd-flex justify-content-between align-items-center py-2 px-1 border-bottom unit-row';
+                row.innerHTML = `
+                    <div class="d-flex align-items-center flex-grow-1" onclick="openUnitModal('${unit.id}')">
+                        <span class="badge me-3 px-2 py-2" style="background-color: #fce4ec; color: #d81b60; width: 34px;">${num}</span>
+                        <div>
+                            <div class="fw-semibold small">${unit.title}</div>
+                            <small class="text-muted" style="font-size: 11px;">${unit.subtitle}</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge px-2 py-1" style="${badgeStyle} cursor: pointer;" onclick="toggleUnitStatus('${unit.id}')">${unit.status}</span>
+                        <button class="btn btn-sm text-danger p-0 px-1" title="Delete unit" onclick="deleteUnit('${unit.id}')">&times;</button>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function addUnit() {
+            const sub = getCurrentSubject();
+            const nextNum = sub.units.length + 1;
+            const newUnit = {
+                id: 'u_' + Date.now(),
+                title: `Unit ${nextNum}: New Unit`,
+                subtitle: 'Click to open Notion page',
+                status: 'To review',
+                created: new Date().toLocaleString(),
+                content: `<div><b>Unit ${nextNum}:-</b></div><div class="notion-todo"><input type="checkbox"><span class="notion-todo-text" contenteditable="true">Add your first task</span></div>`
+            };
+            sub.units.push(newUnit);
+            saveData();
+            renderUnits();
+        }
+
+        function toggleUnitStatus(unitId) {
+            const sub = getCurrentSubject();
+            const unit = sub.units.find(u => u.id === unitId);
+            unit.status = unit.status === 'Reviewed' ? 'To review' : 'Reviewed';
+            saveData();
+            renderUnits();
+        }
+
+        function deleteUnit(unitId) {
+            const sub = getCurrentSubject();
+            sub.units = sub.units.filter(u => u.id !== unitId);
+            saveData();
+            renderUnits();
+        }
+
+        // ==================== DARK NOTION UNIT MODAL ====================
+        function openUnitModal(unitId) {
+            const sub = getCurrentSubject();
+            const unit = sub.units.find(u => u.id === unitId);
+            if (!unit) return;
+            currentUnitId = unitId;
+
+            document.getElementById('unitModalSubjectLabel').textContent = `${sub.name} / Unit`;
+            document.getElementById('unitModalTitle').textContent = unit.title;
+            document.getElementById('unitModalCreated').textContent = unit.created || new Date().toLocaleString();
+            const editor = document.getElementById('unitNotionEditor');
+            editor.innerHTML = unit.content || '';
+            attachTodoListeners();
+            unitModal.show();
+        }
+
+        function saveCurrentUnitNotion() {
+            const sub = getCurrentSubject();
+            if (!sub || !currentUnitId) return;
+            const unit = sub.units.find(u => u.id === currentUnitId);
+            if (!unit) return;
+
+            unit.title = document.getElementById('unitModalTitle').innerText.trim() || 'Untitled Unit';
+            // Sync checkbox checked attribute into HTML so innerHTML preserves state
+            const editor = document.getElementById('unitNotionEditor');
+            editor.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                if (cb.checked) cb.setAttribute('checked', 'checked');
+                else cb.removeAttribute('checked');
+            });
+            unit.content = editor.innerHTML;
+            saveData();
+            renderUnits();
+        }
+
+        function attachTodoListeners() {
+            const editor = document.getElementById('unitNotionEditor');
+            editor.querySelectorAll('.notion-todo input[type="checkbox"]').forEach(cb => {
+                cb.onchange = () => {
+                    cb.closest('.notion-todo').classList.toggle('done', cb.checked);
+                    saveCurrentUnitNotion();
+                };
+            });
+        }
+
+        document.getElementById('unitModalTitle').addEventListener('input', saveCurrentUnitNotion);
+        document.getElementById('unitNotionEditor').addEventListener('input', saveCurrentUnitNotion);
+
+        document.getElementById('toggleFullscreenBtn').addEventListener('click', () => {
+            const isFull = unitModalEl.classList.toggle('fullscreen');
+            document.getElementById('toggleFullscreenBtn').innerHTML = isFull ? '&#x2750; Restore' : '&#x26F6; Full Page';
+        });
+
+        function insertTodo() {
+            const editor = document.getElementById('unitNotionEditor');
+            const wrapper = document.createElement('div');
+            wrapper.className = 'notion-todo';
+            wrapper.innerHTML = '<input type="checkbox"><span class="notion-todo-text" contenteditable="true">To-do item</span>';
+            editor.appendChild(wrapper);
+            attachTodoListeners();
+            saveCurrentUnitNotion();
+        }
+
+        function insertBullet() {
+            const editor = document.getElementById('unitNotionEditor');
+            const ul = document.createElement('ul');
+            ul.innerHTML = '<li>Bullet point</li>';
+            editor.appendChild(ul);
+            saveCurrentUnitNotion();
+        }
+
+        function insertHeading() {
+            const editor = document.getElementById('unitNotionEditor');
+            const h4 = document.createElement('h4');
+            h4.className = 'fw-bold mt-3 mb-1';
+            h4.textContent = 'Heading';
+            editor.appendChild(h4);
+            saveCurrentUnitNotion();
+        }
+
+        function insertDivider() {
+            const editor = document.getElementById('unitNotionEditor');
+            const hr = document.createElement('hr');
+            editor.appendChild(hr);
+            saveCurrentUnitNotion();
+        }
+
+        // ==================== RESOURCE LINKS ====================
+        function renderLinks() {
+            const sub = getCurrentSubject();
+            const list = document.getElementById('links-list');
+            document.getElementById('links-count').textContent = `${sub.links.length} ${sub.links.length === 1 ? 'link' : 'links'}`;
+            list.innerHTML = '';
+
+            sub.links.forEach((link, idx) => {
+                const row = document.createElement('div');
+                row.className = 'd-flex align-items-start justify-content-between py-2 border-bottom';
+                row.innerHTML = `
+                    <div class="d-flex align-items-start gap-2">
+                        <span class="badge px-2 py-2" style="background-color: #fce4ec; color: #d81b60; font-size: 11px;">${link.tag}</span>
+                        <div>
+                            <div class="fw-semibold small" contenteditable="true" onblur="updateLink(${idx}, 'title', this.innerText)">${link.title}</div>
+                            <small class="text-muted d-block" contenteditable="true" onblur="updateLink(${idx}, 'desc', this.innerText)">${link.desc}</small>
+                            <a href="${link.url}" target="_blank" class="small text-decoration-none fw-semibold" style="color: #d81b60;">${link.action}</a>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm text-danger p-0 px-1" onclick="deleteLink(${idx})">&times;</button>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function addResourceLink() {
+            const title = prompt('Link title (e.g. YouTube, PDF, Drive):', 'Resource');
+            if (!title) return;
+            const desc = prompt('Short description:', 'Useful notes') || '';
+            const url = prompt('Paste URL:', 'https://') || '#';
+            const sub = getCurrentSubject();
+            sub.links.push({
+                tag: title.substring(0, 3).toUpperCase(),
+                title,
+                desc,
+                action: 'Open link →',
+                url
+            });
+            saveData();
+            renderLinks();
+        }
+
+        function updateLink(idx, field, val) {
+            const sub = getCurrentSubject();
+            sub.links[idx][field] = val.trim();
+            saveData();
+        }
+
+        function deleteLink(idx) {
+            const sub = getCurrentSubject();
+            sub.links.splice(idx, 1);
+            saveData();
+            renderLinks();
+        }
+
+        // ==================== ASSIGNMENT TRACKER ====================
+        function getPriorityStyle(priority) {
+            if (priority === 'High') return 'background-color: #fce4ec; color: #d81b60;';
+            if (priority === 'Medium') return 'background-color: #fff3cd; color: #856404;';
+            return 'background-color: #e9ecef; color: #495057;';
+        }
+
+        function getStatusStyle(status) {
+            if (status === 'Done') return 'background-color: #d1e7dd; color: #0f5132;';
+            if (status === 'In progress') return 'background-color: #fce4ec; color: #d81b60;';
+            return 'background-color: #e9ecef; color: #495057;';
+        }
+
+        function renderAssignments() {
+            const sub = getCurrentSubject();
+            const tbody = document.getElementById('assignment-tbody');
+            tbody.innerHTML = '';
+
+            let doneCount = 0;
+            sub.assignments.forEach((a, idx) => {
+                if (a.done) doneCount++;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><input type="checkbox" class="form-check-input" ${a.done ? 'checked' : ''} onchange="toggleAssignment(${idx})"></td>
+                    <td class="fw-semibold ${a.done ? 'task-done' : ''}" contenteditable="true" onblur="updateAssignment(${idx}, 'name', this.innerText)">${a.name}</td>
+                    <td class="small text-muted" contenteditable="true" onblur="updateAssignment(${idx}, 'due', this.innerText)">${a.due}</td>
+                    <td><span class="badge px-2 py-1" style="${getPriorityStyle(a.priority)} cursor: pointer;" onclick="cyclePriority(${idx})">${a.priority}</span></td>
+                    <td><span class="badge px-2 py-1" style="${getStatusStyle(a.status)} cursor: pointer;" onclick="cycleStatus(${idx})">${a.status}</span></td>
+                    <td><button class="btn btn-sm px-2 py-1" style="background-color: #fce4ec; color: #d81b60;" onclick="deleteAssignment(${idx})">Delete</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('assignment-summary').textContent = `${doneCount} of ${sub.assignments.length} assignments completed`;
+            document.getElementById('detail-tasks-stat').textContent = `${doneCount} / ${sub.assignments.length}`;
+        }
+
+        function addAssignment() {
+            const sub = getCurrentSubject();
+            sub.assignments.push({ name: 'New task', due: 'TBD', priority: 'Medium', status: 'To do', done: false });
+            saveData();
+            renderAssignments();
+        }
+
+        function toggleAssignment(idx) {
+            const sub = getCurrentSubject();
+            sub.assignments[idx].done = !sub.assignments[idx].done;
+            sub.assignments[idx].status = sub.assignments[idx].done ? 'Done' : 'To do';
+            saveData();
+            renderAssignments();
+        }
+
+        function updateAssignment(idx, field, val) {
+            const sub = getCurrentSubject();
+            sub.assignments[idx][field] = val.trim();
+            saveData();
+        }
+
+        function cyclePriority(idx) {
+            const order = ['High', 'Medium', 'Low'];
+            const sub = getCurrentSubject();
+            const cur = order.indexOf(sub.assignments[idx].priority);
+            sub.assignments[idx].priority = order[(cur + 1) % order.length];
+            saveData();
+            renderAssignments();
+        }
+
+        function cycleStatus(idx) {
+            const order = ['To do', 'In progress', 'Done'];
+            const sub = getCurrentSubject();
+            const cur = order.indexOf(sub.assignments[idx].status);
+            sub.assignments[idx].status = order[(cur + 1) % order.length];
+            sub.assignments[idx].done = sub.assignments[idx].status === 'Done';
+            saveData();
+            renderAssignments();
+        }
+
+        function deleteAssignment(idx) {
+            const sub = getCurrentSubject();
+            sub.assignments.splice(idx, 1);
+            saveData();
+            renderAssignments();
+        }
+
+        // Initial load (supports optional ?subject=... query param)
+        const params = new URLSearchParams(window.location.search);
+        const startSub = params.get('subject');
+        if (startSub && subjects.some(s => s.id === startSub)) {
+            openSubject(startSub);
+        } else {
+            showOverview();
+        }
+    </script>
+</body>
+</html>
