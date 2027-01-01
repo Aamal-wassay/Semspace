@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SemSpace - Calendar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #fff5f7;
+            color: #2d2d2d;
+            overflow-x: hidden;
+        }
+
+        /* Calendar Card & Controls */
+        .cal-card {
+            background-color: #ffffff;
+            border: 1px solid #f8bbd0;
+            border-radius: 16px;
+        }
+        .view-btn {
+            border: none;
+            background: transparent;
+            color: #555;
+            font-weight: 500;
+            font-size: 13px;
+            padding: 6px 14px;
+            border-radius: 8px;
+            transition: all 0.15s ease;
+        }
+        .view-btn.active {
+            background-color: #fce4ec;
+            color: #d81b60;
+            font-weight: 600;
+        }
+        .today-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background-color: #ec407a;
+            color: #fff !important;
+            font-weight: 700;
+        }
+
+        /* Month Grid */
+        .month-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            border-top: 1px solid #fce4ec;
+            border-left: 1px solid #fce4ec;
+        }
+        .month-day-header {
+            text-align: center;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            color: #d81b60;
+            padding: 10px 4px;
+            border-right: 1px solid #fce4ec;
+            border-bottom: 1px solid #fce4ec;
+            background-color: #fff9fb;
+        }
+        .month-cell {
+            min-height: 110px;
+            padding: 6px;
+            border-right: 1px solid #fce4ec;
+            border-bottom: 1px solid #fce4ec;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        .month-cell:hover {
+            background-color: #fff5f7;
+        }
+        .month-cell.other-month {
+            background-color: #fcf9fa;
+            color: #bbb;
+        }
+        .month-event-pill {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 5px;
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        /* Week & Day Time Grid (BriteToDo + Aesthetic Pink Palette) */
+        .time-grid-wrapper {
+            overflow-y: auto;
+            max-height: 70vh;
+            border-top: 1px solid #fce4ec;
+        }
+        .time-grid-header {
+            display: grid;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: #fff9fb;
+            border-bottom: 1px solid #f8bbd0;
+        }
+        .time-grid-body {
+            display: grid;
+            position: relative;
+        }
+        .time-label {
+            font-size: 11px;
+            color: #9e7a86;
+            text-align: right;
+            padding-right: 10px;
+            height: 60px;
+            line-height: 1;
+            padding-top: 4px;
+            border-right: 1px solid #fce4ec;
+        }
+        .day-column {
+            position: relative;
+            border-right: 1px solid #fce4ec;
+        }
+        .hour-slot {
+            height: 60px;
+            border-bottom: 1px solid #fce4ec;
+            cursor: pointer;
+            transition: background-color 0.12s ease;
+        }
+        .hour-slot:hover {
+            background-color: #fff0f4;
+        }
+        .time-block {
+            position: absolute;
+            left: 5px;
+            right: 5px;
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(216, 27, 96, 0.08);
+            transition: transform 0.1s ease;
+            z-index: 5;
+        }
+        .time-block:hover {
+            transform: scale(1.01);
+            z-index: 6;
+        }
+        .time-block.done .tb-title {
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+
+        /* Year View */
+        .year-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 16px;
+        }
+        .mini-month {
+            border: 1px solid #fce4ec;
+            border-radius: 12px;
+            padding: 12px;
+            background-color: #fff;
+        }
+        .mini-month-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+            text-align: center;
+            font-size: 11px;
+        }
+        .mini-day {
+            padding: 4px 0;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .mini-day:hover {
+            background-color: #fce4ec;
+        }
+        .mini-day.has-event {
+            font-weight: 700;
+            color: #d81b60;
+            background-color: #fff0f5;
+        }
+        .mini-day.is-today {
+            background-color: #ec407a;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        /* Right Slide-over Task Drawer (BriteToDo style in Pink & White) */
+        .task-drawer {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 390px;
+            max-width: 95vw;
+            height: 100vh;
+            background-color: #ffffff;
+            border-left: 1px solid #f8bbd0;
+            box-shadow: -8px 0 30px rgba(216, 27, 96, 0.08);
+            z-index: 1050;
+            display: flex;
+            flex-direction: column;
+            transition: right 0.25s ease;
+        }
+        .task-drawer.open {
+            right: 0;
+        }
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(45, 45, 45, 0.18);
+            z-index: 1040;
+            display: none;
+        }
+        .drawer-backdrop.open {
+            display: block;
+        }
+        .color-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.12s ease;
+        }
+        .color-dot.active {
+            border-color: #2d2d2d;
+            transform: scale(1.15);
+        }
+        .quick-chip {
+            border: 1px solid #f8bbd0;
+            background-color: #fff5f7;
+            color: #d81b60;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 6px 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom py-3">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="index.html">
+                <span class="badge me-2 px-2 py-1" style="background-color: #fce4ec; color: #d81b60;">s.</span>
+                <span>SemSpace</span>
+                <small class="text-muted ms-3 fw-normal" style="font-size: 11px; letter-spacing: 1px;">YOUR SEMESTER, SIMPLIFIED</small>
+            </a>
+            <div class="navbar-nav ms-auto d-flex flex-row align-items-center gap-2">
+                <a class="nav-link px-3" href="index.html">Home</a>
+                <a class="nav-link px-3" href="subjects.html">Subjects</a>
+                <a class="nav-link fw-semibold px-3 py-1 rounded" href="calendar.html" style="background-color: #fce4ec; color: #d81b60;">Calendar</a>
+                <button class="btn btn-sm text-white px-3 py-2" style="background-color: #ec407a;" onclick="openNewTaskAt(formatISO(selectedDate), '09:00', '10:00')">+ Add Task</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+
+        <!-- Calendar Toolbar -->
+        <div class="cal-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-sm px-3" style="border: 1px solid #f8bbd0; color: #d81b60;" onclick="goToday()">Today</button>
+                <button class="btn btn-sm px-2" style="border: 1px solid #f8bbd0; color: #d81b60;" onclick="navigate(-1)">&lt;</button>
+                <button class="btn btn-sm px-2" style="border: 1px solid #f8bbd0; color: #d81b60;" onclick="navigate(1)">&gt;</button>
+                <h5 id="cal-title" class="fw-bold mb-0 ms-2">January 2027</h5>
+            </div>
+
+            <div class="d-flex align-items-center gap-1 p-1 rounded-3" style="background-color: #fff5f7; border: 1px solid #fce4ec;">
+                <button class="view-btn" data-view="day" onclick="setView('day')">Day</button>
+                <button class="view-btn" data-view="week" onclick="setView('week')">Week</button>
+                <button class="view-btn active" data-view="month" onclick="setView('month')">Month</button>
+                <button class="view-btn" data-view="year" onclick="setView('year')">Year</button>
+            </div>
+        </div>
+
+        <!-- Calendar Container -->
+        <div class="cal-card overflow-hidden">
+            <div id="calendar-view-container">
+                <!-- Rendered by JS -->
+            </div>
+        </div>
+
+        <!-- Bottom Caption -->
+        <div class="d-flex justify-content-between text-muted small mt-3">
+            <span>Click any date or time slot to schedule a block.</span>
+            <span>SemSpace / Calendar</span>
+        </div>
+    </div>
+
+    <!-- Backdrop for Drawer -->
+    <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
+
+    <!-- Right Slide-over Task Drawer (BriteToDo-inspired in Pink & White) -->
+    <div id="taskDrawer" class="task-drawer">
+        <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom" style="border-color: #fce4ec; background-color: #fff9fb;">
+            <span class="small fw-bold" style="color: #d81b60;">SCHEDULE BLOCK</span>
+            <button type="button" class="btn-close" onclick="closeDrawer()"></button>
+        </div>
+
+        <div class="p-4 flex-grow-1 overflow-y-auto">
+            <!-- Done checkbox + Editable Task Title -->
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <input type="checkbox" id="drawerDone" class="form-check-input mt-0" style="width: 22px; height: 22px; accent-color: #ec407a;">
+                <input type="text" id="drawerTitle" class="form-control form-control-lg fw-bold border-0 px-1" placeholder="Task name" style="box-shadow: none;">
+            </div>
+
+            <!-- Date & Time Block -->
+            <div class="p-3 rounded-3 mb-3" style="background-color: #fff5f7; border: 1px solid #fce4ec;">
+                <div class="mb-2">
+                    <label class="form-label small text-muted mb-1">Date</label>
+                    <input type="date" id="drawerDate" class="form-control form-control-sm" style="border-color: #f8bbd0;">
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small text-muted mb-1">Start time</label>
+                        <input type="time" id="drawerStart" class="form-control form-control-sm" style="border-color: #f8bbd0;">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small text-muted mb-1">End time</label>
+                        <input type="time" id="drawerEnd" class="form-control form-control-sm" style="border-color: #f8bbd0;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Priority -->
+            <div class="mb-3">
+                <label class="form-label small fw-bold text-muted mb-1">Priority</label>
+                <select id="drawerPriority" class="form-select form-select-sm" style="border-color: #f8bbd0;">
+                    <option value="Low">Low priority</option>
+                    <option value="Medium">Medium priority</option>
+                    <option value="High">High priority</option>
+                </select>
+            </div>
+
+            <!-- Subject / Tag -->
+            <div class="mb-3">
+                <label class="form-label small fw-bold text-muted mb-1">Tag / Subject</label>
+                <input type="text" id="drawerTag" class="form-control form-control-sm" placeholder="e.g. C Programming, Study, Break" style="border-color: #f8bbd0;">
+            </div>
+
+            <!-- Location -->
+            <div class="mb-3">
+                <label class="form-label small fw-bold text-muted mb-1">Location (optional)</label>
+                <input type="text" id="drawerLocation" class="form-control form-control-sm" placeholder="e.g. Library, Room 204" style="border-color: #f8bbd0;">
+            </div>
+
+            <!-- Notes -->
+            <div class="mb-3">
+                <label class="form-label small fw-bold text-muted mb-1">Notes</label>
+                <textarea id="drawerNotes" class="form-control form-control-sm" rows="3" placeholder="Add details or subtasks..." style="border-color: #f8bbd0;"></textarea>
+            </div>
+
+            <!-- Pink Aesthetic Block Color Palette (from your 3rd pic) -->
+            <div class="mb-2">
+                <label class="form-label small fw-bold text-muted mb-2 d-block">Block Color</label>
+                <div id="colorPalette" class="d-flex gap-2 flex-wrap">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="p-3 border-top d-flex justify-content-between align-items-center" style="border-color: #fce4ec; background-color: #fff9fb;">
+            <button type="button" id="drawerDeleteBtn" class="btn btn-sm px-3" style="background-color: #fce4ec; color: #d81b60;" onclick="deleteCurrentEvent()">Delete</button>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="closeDrawer()">Cancel</button>
+                <button type="button" class="btn btn-sm text-white px-4" style="background-color: #ec407a;" onclick="saveCurrentEvent()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'semspace_calendar_events_v1';
+
+        // Soft Pink / Rose / Berry Palette inspired by your 3rd image
+        const PALETTE = [
+            { id: 'blush', bg: '#fce4ec', text: '#880e4f', border: '#f8bbd0' },
+            { id: 'rose', bg: '#f8bbd0', text: '#6a0b3c', border: '#f48fb1' },
+            { id: 'berry', bg: '#d81b60', text: '#ffffff', border: '#ad1457' },
+            { id: 'wine', bg: '#880e4f', text: '#ffffff', border: '#560027' },
+            { id: 'dusty', bg: '#d7a9b3', text: '#4a232b', border: '#c48f9b' },
+            { id: 'cream', bg: '#f5e6e8', text: '#5c3c42', border: '#e5ced1' }
+        ];
+
+        const START_HOUR = 6;   // 6 AM
+        const END_HOUR = 23;    // 11 PM
+        const HOUR_HEIGHT = 60; // 60px per hour
+
+        let currentView = 'month';
+        let selectedDate = new Date(); // Today
+        let editingEventId = null;
+        let selectedColorId = 'blush';
+
+        function formatISO(d) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function parseTimeToMinutes(t) {
+            const [h, m] = t.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function format12Hour(t) {
+            let [h, m] = t.split(':').map(Number);
+            const ampm = h >= 12 ? 'pm' : 'am';
+            h = h % 12 || 12;
+            return m === 0 ? `${h}${ampm}` : `${h}:${String(m).padStart(2, '0')}${ampm}`;
+        }
+
+        function getColor(colorId) {
+            return PALETTE.find(c => c.id === colorId) || PALETTE[0];
+        }
+
+        // Default starter events on today's date
+        const todayStr = formatISO(new Date());
+        const defaultEvents = [
+            { id: 'e1', title: 'Morning Study', date: todayStr, start: '09:00', end: '11:00', priority: 'High', tag: 'C Programming', location: 'Desk', notes: '', color: 'berry', done: false },
+            { id: 'e2', title: 'Coffee & Break', date: todayStr, start: '11:30', end: '12:30', priority: 'Low', tag: 'Break', location: '', notes: '', color: 'dusty', done: false },
+            { id: 'e3', title: 'Problem Set 03', date: todayStr, start: '14:00', end: '16:00', priority: 'Medium', tag: 'Eng. Maths', location: 'Library', notes: '', color: 'blush', done: false }
+        ];
+
+        let events = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultEvents;
+
+        function saveEvents() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+        }
+
+        // ==================== VIEW NAVIGATION ====================
+        function setView(view) {
+            currentView = view;
+            document.querySelectorAll('.view-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.view === view);
+            });
+            render();
+        }
+
+        function goToday() {
+            selectedDate = new Date();
+            render();
+        }
+
+        function navigate(dir) {
+            if (currentView === 'day') selectedDate.setDate(selectedDate.getDate() + dir);
+            else if (currentView === 'week') selectedDate.setDate(selectedDate.getDate() + dir * 7);
+            else if (currentView === 'month') selectedDate.setMonth(selectedDate.getMonth() + dir);
+            else if (currentView === 'year') selectedDate.setFullYear(selectedDate.getFullYear() + dir);
+            render();
+        }
+
+        function render() {
+            const titleEl = document.getElementById('cal-title');
+            const container = document.getElementById('calendar-view-container');
+
+            if (currentView === 'month') {
+                titleEl.textContent = selectedDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+                container.innerHTML = renderMonthView();
+            } else if (currentView === 'week') {
+                const startOfWeek = getStartOfWeek(selectedDate);
+                const endOfWeek = new Date(startOfWeek);
+                endOfWeek.setDate(endOfWeek.getDate() + 6);
+                titleEl.textContent = `${startOfWeek.toLocaleString('en-US', { month: 'short', day: 'numeric' })} – ${endOfWeek.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+                container.innerHTML = renderTimeGrid([startOfWeek, ...Array.from({ length: 6 }, (_, i) => {
+                    const d = new Date(startOfWeek); d.setDate(d.getDate() + i + 1); return d;
+                })]);
+            } else if (currentView === 'day') {
+                titleEl.textContent = selectedDate.toLocaleString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                container.innerHTML = renderTimeGrid([new Date(selectedDate)]);
+            } else if (currentView === 'year') {
+                titleEl.textContent = String(selectedDate.getFullYear());
+                container.innerHTML = renderYearView();
+            }
+        }
+
+        function getStartOfWeek(d) {
+            const copy = new Date(d);
+            const day = copy.getDay(); // 0=Sun
+            copy.setDate(copy.getDate() - day);
+            return copy;
+        }
+
+        // ==================== MONTH VIEW ====================
+        function renderMonthView() {
+            const year = selectedDate.getFullYear();
+            const month = selectedDate.getMonth();
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const prevMonthDays = new Date(year, month, 0).getDate();
+
+            const headers = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+            let html = '<div class="month-grid">';
+            headers.forEach(h => html += `<div class="month-day-header">${h}</div>`);
+
+            const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+            for (let i = 0; i < totalCells; i++) {
+                let cellDate;
+                let isOther = false;
+                if (i < firstDay) {
+                    cellDate = new Date(year, month - 1, prevMonthDays - firstDay + i + 1);
+                    isOther = true;
+                } else if (i >= firstDay + daysInMonth) {
+                    cellDate = new Date(year, month + 1, i - (firstDay + daysInMonth) + 1);
+                    isOther = true;
+                } else {
+                    cellDate = new Date(year, month, i - firstDay + 1);
+                }
+
+                const iso = formatISO(cellDate);
+                const isToday = iso === todayStr;
+                const dayEvents = events.filter(e => e.date === iso).sort((a, b) => a.start.localeCompare(b.start));
+
+                html += `<div class="month-cell ${isOther ? 'other-month' : ''}" onclick="openNewTaskAt('${iso}', '09:00', '10:00')">`;
+                html += `<div class="small ${isToday ? 'today-pill' : 'fw-semibold'}">${cellDate.getDate()}</div>`;
+
+                dayEvents.slice(0, 3).forEach(ev => {
+                    const c = getColor(ev.color);
+                    html += `<div class="month-event-pill" style="background-color: ${c.bg}; color: ${c.text}; border: 1px solid ${c.border}; ${ev.done ? 'text-decoration: line-through; opacity: 0.7;' : ''}" onclick="event.stopPropagation(); openEditTask('${ev.id}')">${format12Hour(ev.start)} ${ev.title}</div>`;
+                });
+                if (dayEvents.length > 3) {
+                    html += `<div class="small text-muted" style="font-size: 10px;">+${dayEvents.length - 3} more</div>`;
+                }
+                html += '</div>';
+            }
+            html += '</div>';
+            return html;
+        }
+
+        // ==================== DAY & WEEK TIME GRID ====================
+        function renderTimeGrid(days) {
+            const cols = `65px repeat(${days.length}, 1fr)`;
+            let html = `<div class="time-grid-wrapper">`;
+
+            // Header Row
+            html += `<div class="time-grid-header" style="grid-template-columns: ${cols};">`;
+            html += `<div class="small text-muted d-flex align-items-center justify-content-center" style="font-size: 10px;">GMT</div>`;
+            days.forEach(d => {
+                const iso = formatISO(d);
+                const isToday = iso === todayStr;
+                html += `
+                    <div class="text-center py-2 border-end" style="border-color: #fce4ec !important; cursor: pointer;" onclick="selectedDate = new Date('${iso}T00:00:00'); setView('day');">
+                        <div class="small fw-bold" style="color: #d81b60; font-size: 11px;">${d.toLocaleString('en-US', { weekday: 'short' }).toUpperCase()}</div>
+                        <div class="fs-6 fw-bold ${isToday ? 'today-pill' : ''}">${d.getDate()}</div>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+
+            // Body Grid
+            html += `<div class="time-grid-body" style="grid-template-columns: ${cols};">`;
+
+            // Time labels column
+            html += `<div>`;
+            for (let h = START_HOUR; h <= END_HOUR; h++) {
+                const label = format12Hour(`${String(h).padStart(2, '0')}:00`);
+                html += `<div class="time-label">${label}</div>`;
+            }
+            html += `</div>`;
+
+            // Day columns with clickable hour slots + positioned event blocks
+            days.forEach(d => {
+                const iso = formatISO(d);
+                html += `<div class="day-column">`;
+
+                for (let h = START_HOUR; h <= END_HOUR; h++) {
+                    const startStr = `${String(h).padStart(2, '0')}:00`;
+                    const endStr = `${String(Math.min(h + 1, 23)).padStart(2, '0')}:00`;
+                    html += `<div class="hour-slot" onclick="openNewTaskAt('${iso}', '${startStr}', '${endStr}')"></div>`;
+                }
+
+                // Events for this day
+                const dayEvents = events.filter(e => e.date === iso);
+                dayEvents.forEach(ev => {
+                    const startMin = parseTimeToMinutes(ev.start) - START_HOUR * 60;
+                    const endMin = parseTimeToMinutes(ev.end) - START_HOUR * 60;
+                    const clampedTop = Math.max(0, (startMin / 60) * HOUR_HEIGHT);
+                    const durationMin = Math.max(30, endMin - startMin);
+                    const height = (durationMin / 60) * HOUR_HEIGHT - 3;
+                    const c = getColor(ev.color);
+
+                    html += `
+                        <div class="time-block ${ev.done ? 'done' : ''}"
+                             style="top: ${clampedTop}px; height: ${height}px; background-color: ${c.bg}; color: ${c.text}; border: 1px solid ${c.border};"
+                             onclick="event.stopPropagation(); openEditTask('${ev.id}')">
+                            <div class="fw-bold tb-title">${ev.title}</div>
+                            <div style="font-size: 11px; opacity: 0.9;">${format12Hour(ev.start)} – ${format12Hour(ev.end)}</div>
+                        </div>
+                    `;
+                });
+
+                html += `</div>`;
+            });
+
+            html += `</div></div>`;
+            return html;
+        }
+
+        // ==================== YEAR VIEW ====================
+        function renderYearView() {
+            const year = selectedDate.getFullYear();
+            let html = `<div class="p-3 year-grid">`;
+
+            for (let m = 0; m < 12; m++) {
+                const monthName = new Date(year, m, 1).toLocaleString('en-US', { month: 'long' });
+                const firstDay = new Date(year, m, 1).getDay();
+                const daysInMonth = new Date(year, m + 1, 0).getDate();
+
+                html += `<div class="mini-month">`;
+                html += `<div class="fw-bold small mb-2" style="color: #d81b60; cursor: pointer;" onclick="selectedDate = new Date(${year}, ${m}, 1); setView('month');">${monthName}</div>`;
+                html += `<div class="mini-month-grid text-muted mb-1"><div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div></div>`;
+                html += `<div class="mini-month-grid">`;
+
+                for (let b = 0; b < firstDay; b++) html += `<div></div>`;
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const iso = formatISO(new Date(year, m, d));
+                    const isToday = iso === todayStr;
+                    const hasEv = events.some(e => e.date === iso);
+                    html += `<div class="mini-day ${isToday ? 'is-today' : (hasEv ? 'has-event' : '')}" onclick="selectedDate = new Date(${year}, ${m}, ${d}); setView('day');">${d}</div>`;
+                }
+
+                html += `</div></div>`;
+            }
+
+            html += `</div>`;
+            return html;
+        }
+
+        // ==================== DRAWER LOGIC ====================
+        function renderColorPalette() {
+            const wrap = document.getElementById('colorPalette');
+            wrap.innerHTML = '';
+            PALETTE.forEach(c => {
+                const dot = document.createElement('div');
+                dot.className = `color-dot ${c.id === selectedColorId ? 'active' : ''}`;
+                dot.style.backgroundColor = c.bg;
+                dot.style.borderColor = c.id === selectedColorId ? '#2d2d2d' : c.border;
+                dot.onclick = () => {
+                    selectedColorId = c.id;
+                    renderColorPalette();
+                };
+                wrap.appendChild(dot);
+            });
+        }
+
+        function openDrawer() {
+            document.getElementById('taskDrawer').classList.add('open');
+            document.getElementById('drawerBackdrop').classList.add('open');
+            renderColorPalette();
+        }
+
+        function closeDrawer() {
+            document.getElementById('taskDrawer').classList.remove('open');
+            document.getElementById('drawerBackdrop').classList.remove('open');
+        }
+
+        function openNewTaskAt(isoDate, startStr, endStr) {
+            editingEventId = null;
+            selectedColorId = 'blush';
+            document.getElementById('drawerTitle').value = '';
+            document.getElementById('drawerDone').checked = false;
+            document.getElementById('drawerDate').value = isoDate;
+            document.getElementById('drawerStart').value = startStr;
+            document.getElementById('drawerEnd').value = endStr;
+            document.getElementById('drawerPriority').value = 'Medium';
+            document.getElementById('drawerTag').value = '';
+            document.getElementById('drawerLocation').value = '';
+            document.getElementById('drawerNotes').value = '';
+            document.getElementById('drawerDeleteBtn').style.visibility = 'hidden';
+            openDrawer();
+            setTimeout(() => document.getElementById('drawerTitle').focus(), 150);
+        }
+
+        function openEditTask(id) {
+            const ev = events.find(e => e.id === id);
+            if (!ev) return;
+            editingEventId = id;
+            selectedColorId = ev.color || 'blush';
+            document.getElementById('drawerTitle').value = ev.title;
+            document.getElementById('drawerDone').checked = !!ev.done;
+            document.getElementById('drawerDate').value = ev.date;
+            document.getElementById('drawerStart').value = ev.start;
+            document.getElementById('drawerEnd').value = ev.end;
+            document.getElementById('drawerPriority').value = ev.priority || 'Medium';
+            document.getElementById('drawerTag').value = ev.tag || '';
+            document.getElementById('drawerLocation').value = ev.location || '';
+            document.getElementById('drawerNotes').value = ev.notes || '';
+            document.getElementById('drawerDeleteBtn').style.visibility = 'visible';
+            openDrawer();
+        }
+
+        function saveCurrentEvent() {
+            const title = document.getElementById('drawerTitle').value.trim() || 'Untitled Task';
+            const date = document.getElementById('drawerDate').value;
+            const start = document.getElementById('drawerStart').value || '09:00';
+            const end = document.getElementById('drawerEnd').value || '10:00';
+
+            const payload = {
+                id: editingEventId || 'ev_' + Date.now(),
+                title,
+                date,
+                start,
+                end,
+                priority: document.getElementById('drawerPriority').value,
+                tag: document.getElementById('drawerTag').value.trim(),
+                location: document.getElementById('drawerLocation').value.trim(),
+                notes: document.getElementById('drawerNotes').value.trim(),
+                color: selectedColorId,
+                done: document.getElementById('drawerDone').checked
+            };
+
+            if (editingEventId) {
+                const idx = events.findIndex(e => e.id === editingEventId);
+                if (idx !== -1) events[idx] = payload;
+            } else {
+                events.push(payload);
+            }
+
+            saveEvents();
+            closeDrawer();
+            render();
+        }
+
+        function deleteCurrentEvent() {
+            if (!editingEventId) return;
+            events = events.filter(e => e.id !== editingEventId);
+            saveEvents();
+            closeDrawer();
+            render();
+        }
+
+        // Initial render
+        render();
+    </script>
+</body>
+</html>
