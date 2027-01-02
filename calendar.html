@@ -552,6 +552,7 @@
 
         function saveCategories() {
             localStorage.setItem(CAT_KEY, JSON.stringify(categories));
+            if (window.syncNow) window.syncNow();
         }
 
         function getCategory(catId) {
@@ -634,6 +635,7 @@
 
         function saveEvents() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+            if (window.syncNow) window.syncNow();
         }
 
         // ==================== CATEGORIES UI ====================
@@ -1062,12 +1064,21 @@
     });
   }
 </script>
-    <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js');
-    });
-  }
+    <script type="module">
+  import { pushToCloud, listenForCloudUpdates } from './sync.js';
+
+  const SYNC_KEYS = [
+    'semspace_subjects_v2',
+    'semspace_tasks',
+    'semspace_calendar_events_v1',
+    'semspace_calendar_categories_v1'
+  ];
+
+  listenForCloudUpdates(SYNC_KEYS, () => {
+    location.reload();
+  });
+
+  window.syncNow = () => pushToCloud(SYNC_KEYS);
 </script>
 </body>
 </html>
