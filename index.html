@@ -158,6 +158,7 @@
             }
             el.addEventListener('input', () => {
                 localStorage.setItem('semspace_' + id, el.innerText);
+                if (window.syncNow) window.syncNow();
             });
         });
 
@@ -285,6 +286,7 @@
                 priority: document.getElementById('editTaskPriority').value
             };
             localStorage.setItem('semspace_tasks', JSON.stringify(tasks));
+            if (window.syncNow) window.syncNow();
             renderTasks();
             editModal.hide();
         });
@@ -297,6 +299,29 @@
       navigator.serviceWorker.register('./sw.js');
     });
   }
+</script>
+    <script type="module">
+  import { pushToCloud, listenForCloudUpdates } from './sync.js';
+
+  const SYNC_KEYS = [
+    'semspace_subjects_v2',
+    'semspace_tasks',
+    'semspace_events',
+    'semspace_categories',
+    'semspace_breadcrumb-workspace',
+    'semspace_breadcrumb-semester',
+    'semspace_banner-tagline',
+    'semspace_banner-title',
+    'semspace_banner-subtitle',
+    'semspace_banner-sem',
+    'semspace_banner-dates'
+  ];
+
+  listenForCloudUpdates(SYNC_KEYS, () => {
+    location.reload();
+  });
+
+  window.syncNow = () => pushToCloud(SYNC_KEYS);
 </script>
 
 </body>
