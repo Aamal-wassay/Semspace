@@ -424,6 +424,7 @@
         function saveSubjects() {
             subjects.forEach(s => { s.progress = calcProgress(s); });
             localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+            if (window.syncNow) window.syncNow();
         }
 
         // Editable stats labels persistence (pic 4)
@@ -431,8 +432,14 @@
         const statLabelSubjects = document.getElementById('statLabelSubjects');
         statLabelTasks.textContent = localStorage.getItem('semspace_stat_label_tasks') || 'Learning tasks';
         statLabelSubjects.textContent = localStorage.getItem('semspace_stat_label_subjects') || 'Subjects';
-        statLabelTasks.addEventListener('input', () => localStorage.setItem('semspace_stat_label_tasks', statLabelTasks.textContent.trim()));
-        statLabelSubjects.addEventListener('input', () => localStorage.setItem('semspace_stat_label_subjects', statLabelSubjects.textContent.trim()));
+        statLabelTasks.addEventListener('input', () => {
+            localStorage.setItem('semspace_stat_label_tasks', statLabelTasks.textContent.trim());
+            if (window.syncNow) window.syncNow();
+        });
+        statLabelSubjects.addEventListener('input', () => {
+            localStorage.setItem('semspace_stat_label_subjects', statLabelSubjects.textContent.trim());
+            if (window.syncNow) window.syncNow();
+        });
 
         function renderDirectory() {
             const grid = document.getElementById('subjectsGrid');
@@ -747,5 +754,30 @@
             renderDirectory();
         }
     </script>
+    <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js');
+    });
+  }
+</script>
+    <script type="module">
+  import { pushToCloud, listenForCloudUpdates } from './sync.js';
+
+  const SYNC_KEYS = [
+    'semspace_subjects_v2',
+    'semspace_tasks',
+    'semspace_events',
+    'semspace_categories',
+    'semspace_stat_label_tasks',
+    'semspace_stat_label_subjects'
+  ];
+
+  listenForCloudUpdates(SYNC_KEYS, () => {
+    location.reload();
+  });
+
+  window.syncNow = () => pushToCloud(SYNC_KEYS);
+</script>
 </body>
 </html>
